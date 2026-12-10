@@ -1,5 +1,5 @@
 #!/bin/sh
-# Démarrage du backend en conteneur : attend PostgreSQL, applique les migrations,
+# Démarrage du backend en conteneur : attend PostgreSQL (si utilisé), applique les migrations,
 # amorce éventuellement la démo, puis lance gunicorn.
 set -e
 

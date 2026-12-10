@@ -1,0 +1,29 @@
+# Variante PostgreSQL (cible de production, §11) — s'ajoute à docker-compose.yml :
+#   docker compose -f docker-compose.yml -f docker-compose.postgres.yml up -d --build
+# Exige POSTGRES_PASSWORD dans .env (lettres et chiffres seulement : il entre dans une URL).
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-tsenako}
+      POSTGRES_USER: ${POSTGRES_USER:-tsenako}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  server:
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-tsenako}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-tsenako}
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-3}
+
+volumes:
+  db-data:
