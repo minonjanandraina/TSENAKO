@@ -1,0 +1,11 @@
+Django>=5.1,<5.3
+djangorestframework>=3.15
+djangorestframework-simplejwt>=5.3
+drf-spectacular>=0.27
+django-environ>=0.11
+# Prod : décommenter pour PostgreSQL (§11)
+# psycopg[binary]>=3.2
+
+# Dev / tests
+pytest
+pytest-django

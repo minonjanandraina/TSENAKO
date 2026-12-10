@@ -1,0 +1,2044 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<project name="Sqlite" id="Project_5a5" database="Sqlite" >
+	<schema name="Default" >
+		<table name="AuditLog" >
+			<column name="auditLogId" type="integer" jt="4" mandatory="y" />
+			<column name="tableName" type="varchar" length="100" jt="12" />
+			<column name="rowId" type="integer" jt="4" />
+			<column name="action" type="text" jt="-1" />
+			<column name="oldValues" type="text" jt="-1" >
+				<comment><![CDATA[JSON]]></comment>
+			</column>
+			<column name="newValues" type="text" jt="-1" >
+				<comment><![CDATA[JSON]]></comment>
+			</column>
+			<column name="insertBy" type="integer" jt="4" mandatory="y" />
+			<column name="insertDate" type="date" jt="91" >
+				<defo>CURRENT_DATE</defo>
+			</column>
+			<index name="Pk_AuditLog_auditLogId" unique="PRIMARY_KEY" >
+				<column name="auditLogId" />
+			</index>
+			<fk name="fk_auditlog_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="BusinessEventLog" >
+			<column name="businessEventLogId" type="integer" jt="4" mandatory="y" />
+			<column name="eventType" type="varchar" length="500" jt="12" >
+				<comment><![CDATA['SALE_COMPLETED' | 'STOCK_TRANSFER' |]]></comment>
+			</column>
+			<column name="entityId" type="integer" jt="4" >
+				<comment><![CDATA[-- id of the thing concerned]]></comment>
+			</column>
+			<column name="entityType" type="varchar" length="255" jt="12" >
+				<comment><![CDATA[-- 'Sale', 'Product', 'Storage'...]]></comment>
+			</column>
+			<column name="payload" type="text" jt="-1" mandatory="y" >
+				<comment><![CDATA[-- JSON with the relevant details]]></comment>
+			</column>
+			<column name="companyId" type="integer" jt="4" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="insertDate" type="date" jt="91" />
+			<index name="Pk_BusinessEventLog_businessEventLogId" unique="PRIMARY_KEY" >
+				<column name="businessEventLogId" />
+			</index>
+			<fk name="fk_businesseventlog_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+			<fk name="fk_businesseventlog_company" to_schema="Default" to_table="Company" >
+				<fk_column name="companyId" pk="companyId" />
+			</fk>
+		</table>
+		<table name="CapitalInjection" >
+			<comment><![CDATA[Injection de capital (module separe). Nature financiere : fonds propre ou pret bancaire. Alimente le coffre via une CoffreOperation.]]></comment>
+			<column name="capitalInjectionId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="companyId" type="integer" jt="4" mandatory="y" />
+			<column name="type" type="varchar" length="20" jt="12" mandatory="y" >
+				<comment><![CDATA['OWNER_EQUITY' (fonds propre) | 'BANK_LOAN' (pret bancaire)]]></comment>
+			</column>
+			<column name="amount" type="bigint" jt="-5" mandatory="y" />
+			<column name="mode" type="varchar" length="15" jt="12" >
+				<comment><![CDATA['CASH' | 'MOBILE_MONEY' | 'BANK']]></comment>
+			</column>
+			<column name="sourceName" type="varchar" length="150" jt="12" >
+				<comment><![CDATA[nom du bailleur / de la banque]]></comment>
+			</column>
+			<column name="reference" type="varchar" length="50" jt="12" >
+				<comment><![CDATA[n de contrat de pret, etc.]]></comment>
+			</column>
+			<column name="injectionDate" type="date" jt="91" mandatory="y" />
+			<column name="loanPrincipal" type="bigint" jt="-5" >
+				<comment><![CDATA[NULL si fonds propre]]></comment>
+			</column>
+			<column name="interestRate" type="double" jt="8" >
+				<comment><![CDATA[taux d'interet (NULL si fonds propre)]]></comment>
+			</column>
+			<column name="durationMonths" type="integer" jt="4" >
+				<comment><![CDATA[duree en mois (NULL si fonds propre)]]></comment>
+			</column>
+			<column name="firstDueDate" type="date" jt="91" >
+				<comment><![CDATA[premiere echeance (NULL si fonds propre)]]></comment>
+			</column>
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="note" type="text" jt="-1" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="Pk_CapitalInjection_capitalInjectionId" unique="PRIMARY_KEY" >
+				<column name="capitalInjectionId" />
+			</index>
+			<index name="unq_CapitalInjection_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_capitalinjection_company" to_schema="Default" to_table="Company" >
+				<fk_column name="companyId" pk="companyId" />
+			</fk>
+			<fk name="fk_capitalinjection_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="CashOperation" >
+			<comment><![CDATA[Mouvement de caisse (ledger caisse). amount positif ; type donne le sens.]]></comment>
+			<column name="cashOperationId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="cashSessionId" type="integer" jt="4" mandatory="y" />
+			<column name="type" type="varchar" length="5" jt="12" mandatory="y" >
+				<comment><![CDATA['IN' (encaissement) | 'OUT' (decaissement)]]></comment>
+			</column>
+			<column name="amount" type="bigint" jt="-5" mandatory="y" />
+			<column name="mode" type="varchar" length="15" jt="12" >
+				<comment><![CDATA['CASH' | 'MOBILE_MONEY' | 'CARD']]></comment>
+			</column>
+			<column name="sourceType" type="varchar" length="20" jt="12" >
+				<comment><![CDATA['SALE' | 'EXPENSE' | 'CREDIT_REPAYMENT' | 'SALE_REFUND' | 'FLOAT_IN' | 'CASH_DROP' | 'ADJUST']]></comment>
+			</column>
+			<column name="sourceId" type="integer" jt="4" />
+			<column name="operationDate" type="datetime" jt="93" mandatory="y" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="reference" type="varchar" length="30" jt="12" />
+			<column name="note" type="text" jt="-1" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_CashOperation_cashOperationId" unique="PRIMARY_KEY" >
+				<column name="cashOperationId" />
+			</index>
+			<index name="unq_CashOperation_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_cashoperation_session" to_schema="Default" to_table="CashSession" >
+				<fk_column name="cashSessionId" pk="cashSessionId" />
+			</fk>
+			<fk name="fk_cashoperation_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="CashRegister" >
+			<comment><![CDATA[Caisse (tiroir-caisse) d'un point de vente.]]></comment>
+			<column name="cashRegisterId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="name" type="varchar" length="100" jt="12" mandatory="y" />
+			<column name="storeId" type="integer" jt="4" mandatory="y" />
+			<column name="isActive" type="boolean" jt="-7" >
+				<defo>1</defo>
+			</column>
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="insertDate" type="date" jt="91" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="Pk_CashRegister_cashRegisterId" unique="PRIMARY_KEY" >
+				<column name="cashRegisterId" />
+			</index>
+			<index name="unq_CashRegister_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_cashregister_store" to_schema="Default" to_table="Store" >
+				<fk_column name="storeId" pk="storeId" />
+			</fk>
+			<fk name="fk_cashregister_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="CashSession" >
+			<comment><![CDATA[Session de caisse : ouverture -> cloture. Une seule session OPEN par caisse.]]></comment>
+			<column name="cashSessionId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="cashRegisterId" type="integer" jt="4" mandatory="y" />
+			<column name="openedBy" type="integer" jt="4" mandatory="y" />
+			<column name="openedAt" type="datetime" jt="93" mandatory="y" />
+			<column name="initialFloat" type="bigint" jt="-5" >
+				<comment><![CDATA[fond de caisse a l'ouverture (vient du coffre)]]></comment>
+			</column>
+			<column name="closedBy" type="integer" jt="4" />
+			<column name="closedAt" type="datetime" jt="93" />
+			<column name="countedAmount" type="bigint" jt="-5" >
+				<comment><![CDATA[especes comptees a la cloture]]></comment>
+			</column>
+			<column name="theoreticalAmount" type="bigint" jt="-5" >
+				<comment><![CDATA[fond + encaissements - decaissements]]></comment>
+			</column>
+			<column name="difference" type="bigint" jt="-5" >
+				<comment><![CDATA[countedAmount - theoreticalAmount (ecart)]]></comment>
+			</column>
+			<column name="status" type="varchar" length="10" jt="12" mandatory="y" >
+				<comment><![CDATA['OPEN' | 'CLOSED']]></comment>
+			</column>
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" >
+				<comment><![CDATA[derniere modification, posee par le SERVEUR (curseur de pull incremental)]]></comment>
+			</column>
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_CashSession_cashSessionId" unique="PRIMARY_KEY" >
+				<column name="cashSessionId" />
+			</index>
+			<index name="unq_CashSession_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_cashsession_register" to_schema="Default" to_table="CashRegister" >
+				<fk_column name="cashRegisterId" pk="cashRegisterId" />
+			</fk>
+			<fk name="fk_cashsession_opened" to_schema="Default" to_table="user" >
+				<fk_column name="openedBy" pk="userID" />
+			</fk>
+			<fk name="fk_cashsession_closed" to_schema="Default" to_table="user" >
+				<fk_column name="closedBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="Coffre" >
+			<comment><![CDATA[Coffre / tresorerie centrale de la societe. Les caisses s'y approvisionnent et y reversent.]]></comment>
+			<column name="coffreId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="name" type="varchar" length="100" jt="12" mandatory="y" />
+			<column name="companyId" type="integer" jt="4" mandatory="y" />
+			<column name="isActive" type="boolean" jt="-7" >
+				<defo>1</defo>
+			</column>
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="insertDate" type="date" jt="91" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="Pk_Coffre_coffreId" unique="PRIMARY_KEY" >
+				<column name="coffreId" />
+			</index>
+			<index name="unq_Coffre_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_coffre_company" to_schema="Default" to_table="Company" >
+				<fk_column name="companyId" pk="companyId" />
+			</fk>
+			<fk name="fk_coffre_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="CoffreOperation" >
+			<comment><![CDATA[Mouvement de coffre (ledger coffre). Solde par mode = somme(IN) - somme(OUT).]]></comment>
+			<column name="coffreOperationId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="coffreId" type="integer" jt="4" mandatory="y" />
+			<column name="type" type="varchar" length="5" jt="12" mandatory="y" >
+				<comment><![CDATA['IN' | 'OUT']]></comment>
+			</column>
+			<column name="amount" type="bigint" jt="-5" mandatory="y" />
+			<column name="mode" type="varchar" length="15" jt="12" >
+				<comment><![CDATA['CASH' | 'MOBILE_MONEY' | 'BANK']]></comment>
+			</column>
+			<column name="sourceType" type="varchar" length="20" jt="12" >
+				<comment><![CDATA['CAPITAL' | 'CASH_SESSION' | 'EXPENSE' | 'SUPPLIER_PAYMENT' (sourceId = supplierPaymentId) | 'ADJUST' | 'MANUAL']]></comment>
+			</column>
+			<column name="sourceId" type="integer" jt="4" />
+			<column name="operationDate" type="datetime" jt="93" mandatory="y" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="reference" type="varchar" length="30" jt="12" />
+			<column name="note" type="text" jt="-1" />
+			<column name="reconciledAt" type="datetime" jt="93" >
+				<comment><![CDATA[rapprochement bancaire : date de pointage avec le releve ; NULL = non rapproche]]></comment>
+			</column>
+			<column name="bankReference" type="varchar" length="50" jt="12" >
+				<comment><![CDATA[reference de la ligne du releve bancaire]]></comment>
+			</column>
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_CoffreOperation_coffreOperationId" unique="PRIMARY_KEY" >
+				<column name="coffreOperationId" />
+			</index>
+			<index name="unq_CoffreOperation_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_coffreoperation_coffre" to_schema="Default" to_table="Coffre" >
+				<fk_column name="coffreId" pk="coffreId" />
+			</fk>
+			<fk name="fk_coffreoperation_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="Company" >
+			<column name="companyId" type="integer" jt="4" mandatory="y" />
+			<column name="name" type="varchar" length="100" jt="12" mandatory="y" />
+			<column name="code" type="varchar" length="50" jt="12" mandatory="y" />
+			<column name="description" type="text" jt="-1" />
+			<column name="userID" type="integer" jt="4" mandatory="y" />
+			<column name="NIF" type="varchar" length="200" jt="12" mandatory="y" />
+			<column name="STAT" type="varchar" length="255" jt="12" mandatory="y" />
+			<column name="address" type="varchar" length="100" jt="12" mandatory="y" />
+			<column name="creationDate" type="date" jt="91" mandatory="y" />
+			<column name="signature" type="text" jt="-1" >
+				<defo>ehtzrhtkljaerht</defo>
+			</column>
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="pk_Company" unique="PRIMARY_KEY" >
+				<column name="companyId" />
+			</index>
+			<index name="unq_Company_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="Fk_Company" to_schema="Default" to_table="user" >
+				<fk_column name="userID" pk="userID" />
+			</fk>
+		</table>
+		<table name="CreditRepayment" >
+			<comment><![CDATA[Remboursement d'un credit client -> genere une CashOperation IN (sourceType=CREDIT_REPAYMENT).]]></comment>
+			<column name="creditRepaymentId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="customerId" type="integer" jt="4" mandatory="y" />
+			<column name="saleId" type="integer" jt="4" >
+				<comment><![CDATA[NULL = remboursement global du client]]></comment>
+			</column>
+			<column name="amount" type="bigint" jt="-5" mandatory="y" />
+			<column name="mode" type="varchar" length="15" jt="12" >
+				<comment><![CDATA['CASH' | 'MOBILE_MONEY']]></comment>
+			</column>
+			<column name="cashSessionId" type="integer" jt="4" />
+			<column name="repaymentDate" type="datetime" jt="93" mandatory="y" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_CreditRepayment_creditRepaymentId" unique="PRIMARY_KEY" >
+				<column name="creditRepaymentId" />
+			</index>
+			<index name="unq_CreditRepayment_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_creditrepayment_customer" to_schema="Default" to_table="Customer" >
+				<fk_column name="customerId" pk="customerId" />
+			</fk>
+			<fk name="fk_creditrepayment_sale" to_schema="Default" to_table="Sale" >
+				<fk_column name="saleId" pk="saleId" />
+			</fk>
+			<fk name="fk_creditrepayment_session" to_schema="Default" to_table="CashSession" >
+				<fk_column name="cashSessionId" pk="cashSessionId" />
+			</fk>
+			<fk name="fk_creditrepayment_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="Customer" >
+			<comment><![CDATA[Client (vente a credit / gros). Nom + telephone.]]></comment>
+			<column name="customerId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="name" type="varchar" length="100" jt="12" mandatory="y" />
+			<column name="phone" type="varchar" length="20" jt="12" />
+			<column name="companyId" type="integer" jt="4" mandatory="y" />
+			<column name="creditLimit" type="bigint" jt="-5" >
+				<comment><![CDATA[plafond de credit autorise (NULL = pas de plafond) ; encours = ventes a credit - CreditRepayment]]></comment>
+			</column>
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="insertDate" type="date" jt="91" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="Pk_Customer_customerId" unique="PRIMARY_KEY" >
+				<column name="customerId" />
+			</index>
+			<index name="unq_Customer_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_customer_company" to_schema="Default" to_table="Company" >
+				<fk_column name="companyId" pk="companyId" />
+			</fk>
+			<fk name="fk_customer_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="Expense" >
+			<comment><![CDATA[Depense. Payee depuis la caisse ou le coffre -> genere une CashOperation/CoffreOperation OUT.]]></comment>
+			<column name="expenseId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="expenseCategoryId" type="integer" jt="4" mandatory="y" />
+			<column name="storeId" type="integer" jt="4" >
+				<comment><![CDATA[NULL si depense au niveau societe]]></comment>
+			</column>
+			<column name="amount" type="bigint" jt="-5" mandatory="y" />
+			<column name="mode" type="varchar" length="15" jt="12" >
+				<comment><![CDATA['CASH' | 'MOBILE_MONEY']]></comment>
+			</column>
+			<column name="source" type="varchar" length="15" jt="12" >
+				<comment><![CDATA['CASH_REGISTER' | 'COFFRE' | 'OFF' (hors caisse)]]></comment>
+			</column>
+			<column name="cashSessionId" type="integer" jt="4" >
+				<comment><![CDATA[NULL si pas paye depuis une caisse]]></comment>
+			</column>
+			<column name="expenseDate" type="date" jt="91" mandatory="y" />
+			<column name="justificationPhoto" type="varchar" length="255" jt="12" />
+			<column name="description" type="text" jt="-1" />
+			<column name="status" type="varchar" length="10" jt="12" mandatory="y" >
+				<defo>'APPROVED'</defo>
+				<comment><![CDATA['PENDING' | 'APPROVED' | 'REJECTED'  (PENDING si la depense depasse un seuil et attend la validation d'un responsable)]]></comment>
+			</column>
+			<column name="approvedBy" type="integer" jt="4" />
+			<column name="approvedAt" type="datetime" jt="93" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" >
+				<comment><![CDATA[derniere modification, posee par le SERVEUR (curseur de pull incremental)]]></comment>
+			</column>
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_Expense_expenseId" unique="PRIMARY_KEY" >
+				<column name="expenseId" />
+			</index>
+			<index name="unq_Expense_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_expense_category" to_schema="Default" to_table="ExpenseCategory" >
+				<fk_column name="expenseCategoryId" pk="expenseCategoryId" />
+			</fk>
+			<fk name="fk_expense_store" to_schema="Default" to_table="Store" >
+				<fk_column name="storeId" pk="storeId" />
+			</fk>
+			<fk name="fk_expense_session" to_schema="Default" to_table="CashSession" >
+				<fk_column name="cashSessionId" pk="cashSessionId" />
+			</fk>
+			<fk name="fk_expense_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+			<fk name="fk_expense_approved" to_schema="Default" to_table="user" >
+				<fk_column name="approvedBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="ExpenseCategory" >
+			<comment><![CDATA[Categorie de depense, liee a un compte de charge (classe 6).]]></comment>
+			<column name="expenseCategoryId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="name" type="varchar" length="100" jt="12" mandatory="y" />
+			<column name="glAccountId" type="integer" jt="4" >
+				<comment><![CDATA[compte de charge associe]]></comment>
+			</column>
+			<column name="monthlyBudget" type="bigint" jt="-5" >
+				<comment><![CDATA[budget mensuel de la categorie (NULL = pas de budget) ; comparaison avec la somme des Expense du mois]]></comment>
+			</column>
+			<column name="approvalThreshold" type="bigint" jt="-5" >
+				<comment><![CDATA[montant au-dela duquel une Expense passe en PENDING (validation responsable) ; NULL = jamais]]></comment>
+			</column>
+			<column name="isActive" type="boolean" jt="-7" >
+				<defo>1</defo>
+			</column>
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="insertDate" type="date" jt="91" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="Pk_ExpenseCategory_expenseCategoryId" unique="PRIMARY_KEY" >
+				<column name="expenseCategoryId" />
+			</index>
+			<index name="unq_ExpenseCategory_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_expensecategory_glaccount" to_schema="Default" to_table="GlAccount" >
+				<fk_column name="glAccountId" pk="glAccountId" />
+			</fk>
+			<fk name="fk_expensecategory_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="GlAccount" >
+			<column name="glAccountId" type="integer" jt="4" mandatory="y" />
+			<column name="name" type="varchar" length="100" jt="12" mandatory="y" />
+			<column name="code" type="varchar" length="15" jt="12" />
+			<column name="glAccountType" type="varchar" length="250" jt="12" >
+				<comment><![CDATA[compte d'Actif
+compte de Passif
+compte de Capitaux Propres
+compte de Charges
+compte de Produits]]></comment>
+			</column>
+			<column name="description" type="text" jt="-1" />
+			<column name="insertDate" type="date" jt="91" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="isActive" type="boolean" jt="-7" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="Pk_GlAccount_glAccountId" unique="PRIMARY_KEY" >
+				<column name="glAccountId" />
+			</index>
+			<index name="unq_GlAccount_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_glaccount_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="GlAccountTransactionType" >
+			<comment><![CDATA[Here we define how to]]></comment>
+			<column name="glAccountTransactionTypeId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="name" type="varchar" length="100" jt="12" />
+			<column name="code" type="varchar" length="15" jt="12" />
+			<column name="description" type="text" jt="-1" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="insertDate" type="date" jt="91" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="Pk_GlAccountTransactionType_glAccountTransactionTypeId" unique="PRIMARY_KEY" >
+				<column name="glAccountTransactionTypeId" />
+			</index>
+			<index name="unq_GlAccountTransactionType_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_glaccounttransactiontype" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="GlAccountTransactionTypeParameters" >
+			<comment><![CDATA[here we define what glAccount should be used ( a transaction type can handle multiple parameter to post to gl)]]></comment>
+			<column name="glAccountTransactionTypeParametersId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="Name" type="varchar" length="100" jt="12" >
+				<comment><![CDATA[Example:  ProfitMargin, penalty, capital]]></comment>
+			</column>
+			<column name="glAccountIdDebit" type="integer" jt="4" />
+			<column name="glAccountIdCredit" type="integer" jt="4" />
+			<column name="glAccountTransactionTypeId" type="integer" jt="4" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="insertDate" type="date" jt="91" />
+			<column name="isActive" type="boolean" jt="-7" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="Pk_GlAccountTransactionTypeParameters" unique="PRIMARY_KEY" >
+				<column name="glAccountTransactionTypeParametersId" />
+			</index>
+			<index name="unq_GlAccountTransactionTypeParameters_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_glaccounttransactiontypeparameters" to_schema="Default" to_table="GlAccountTransactionType" >
+				<fk_column name="glAccountTransactionTypeId" pk="glAccountTransactionTypeId" />
+			</fk>
+			<fk name="fk_glaccounttransactiontypeparameters_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+			<fk name="fk_glaccttp_debit" to_schema="Default" to_table="GlAccount" >
+				<fk_column name="glAccountIdDebit" pk="glAccountId" />
+			</fk>
+			<fk name="fk_glaccttp_credit" to_schema="Default" to_table="GlAccount" >
+				<fk_column name="glAccountIdCredit" pk="glAccountId" />
+			</fk>
+		</table>
+		<table name="GlEntry" >
+			<comment><![CDATA[En-tete d'ecriture comptable (journal). Relie les lignes GlAccountTransaction et garantit l'equilibre debit/credit.]]></comment>
+			<column name="glEntryId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="glAccountTransactionTypeId" type="integer" jt="4" >
+				<comment><![CDATA[type d'operation ayant genere l'ecriture]]></comment>
+			</column>
+			<column name="reference" type="varchar" length="30" jt="12" />
+			<column name="entryDate" type="date" jt="91" mandatory="y" />
+			<column name="postingDate" type="date" jt="91" >
+				<comment><![CDATA[date de valeur comptable]]></comment>
+			</column>
+			<column name="sourceType" type="varchar" length="20" jt="12" >
+				<comment><![CDATA['SALE' | 'STOCK' | 'PURCHASE' | 'MANUAL' ...]]></comment>
+			</column>
+			<column name="sourceId" type="integer" jt="4" >
+				<comment><![CDATA[id de la Sale / StockMovement / ... a l'origine]]></comment>
+			</column>
+			<column name="note" type="text" jt="-1" />
+			<column name="accountingPeriodId" type="integer" jt="4" >
+				<comment><![CDATA[periode comptable de l'ecriture (refusee si la periode est CLOSED)]]></comment>
+			</column>
+			<column name="insertBy" type="integer" jt="4" mandatory="y" />
+			<column name="insertDate" type="date" jt="91" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_GlEntry_glEntryId" unique="PRIMARY_KEY" >
+				<column name="glEntryId" />
+			</index>
+			<index name="unq_GlEntry_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_glentry_type" to_schema="Default" to_table="GlAccountTransactionType" >
+				<fk_column name="glAccountTransactionTypeId" pk="glAccountTransactionTypeId" />
+			</fk>
+			<fk name="fk_glentry_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+			<fk name="fk_glentry_period" to_schema="Default" to_table="AccountingPeriod" >
+				<fk_column name="accountingPeriodId" pk="accountingPeriodId" />
+			</fk>
+		</table>
+		<table name="GlEntryLine" >
+			<comment><![CDATA[Lignes d'ecriture comptable. Chaque ligne = 1 compte + (debit OU credit). Plusieurs lignes partagent un meme glEntryId ; SUM(debit)=SUM(credit) par glEntryId.]]></comment>
+			<column name="glEntryLineId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="glEntryId" type="integer" jt="4" mandatory="y" >
+				<comment><![CDATA[en-tete de l'ecriture (GlEntry)]]></comment>
+			</column>
+			<column name="glAccountId" type="integer" jt="4" mandatory="y" />
+			<column name="debit" type="bigint" jt="-5" >
+				<defo>0</defo>
+			</column>
+			<column name="credit" type="bigint" jt="-5" >
+				<defo>0</defo>
+			</column>
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_GlEntryLine_glEntryLineId" unique="PRIMARY_KEY" >
+				<column name="glEntryLineId" />
+			</index>
+			<index name="unq_GlEntryLine_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_glentryline_entry" to_schema="Default" to_table="GlEntry" >
+				<fk_column name="glEntryId" pk="glEntryId" />
+			</fk>
+			<fk name="fk_glentryline_account" to_schema="Default" to_table="GlAccount" >
+				<fk_column name="glAccountId" pk="glAccountId" />
+			</fk>
+		</table>
+		<table name="LoanInstallment" >
+			<comment><![CDATA[Echeancier d'un pret bancaire (CapitalInjection type=BANK_LOAN). Une ligne par echeance.]]></comment>
+			<column name="loanInstallmentId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="capitalInjectionId" type="integer" jt="4" mandatory="y" >
+				<comment><![CDATA[le pret concerne]]></comment>
+			</column>
+			<column name="installmentNumber" type="integer" jt="4" mandatory="y" >
+				<comment><![CDATA[n d'echeance (1, 2, 3...)]]></comment>
+			</column>
+			<column name="dueDate" type="date" jt="91" mandatory="y" />
+			<column name="principalAmount" type="bigint" jt="-5" >
+				<comment><![CDATA[part capital]]></comment>
+			</column>
+			<column name="interestAmount" type="bigint" jt="-5" >
+				<comment><![CDATA[part interet]]></comment>
+			</column>
+			<column name="totalAmount" type="bigint" jt="-5" mandatory="y" >
+				<comment><![CDATA[principal + interet]]></comment>
+			</column>
+			<column name="paidAmount" type="bigint" jt="-5" >
+				<defo>0</defo>
+			</column>
+			<column name="status" type="varchar" length="12" jt="12" >
+				<comment><![CDATA['PENDING' | 'PAID' | 'PARTIAL' | 'LATE']]></comment>
+			</column>
+			<column name="paidDate" type="date" jt="91" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="Pk_LoanInstallment_loanInstallmentId" unique="PRIMARY_KEY" >
+				<column name="loanInstallmentId" />
+			</index>
+			<index name="unq_LoanInstallment_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_loaninstallment_capital" to_schema="Default" to_table="CapitalInjection" >
+				<fk_column name="capitalInjectionId" pk="capitalInjectionId" />
+			</fk>
+			<fk name="fk_loaninstallment_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="Product" >
+			<column name="productId" type="integer" jt="4" mandatory="y" />
+			<column name="productTypeId" type="integer" jt="4" mandatory="y" />
+			<column name="companyId" type="integer" jt="4" mandatory="y" >
+				<comment><![CDATA[societe proprietaire du produit (unicite du code et du code-barres par societe)]]></comment>
+			</column>
+			<column name="name" type="varchar" length="100" jt="12" mandatory="y" />
+			<column name="code" type="varchar" length="10" jt="12" mandatory="y" />
+			<column name="unit" type="varchar" length="20" jt="12" mandatory="y" >
+				<defo>'PIECE'</defo>
+				<comment><![CDATA['PIECE' | 'KG' | 'M' | 'L' ... unite de mesure des quantites (Stock, StockMovement, SaleLine)]]></comment>
+			</column>
+			<column name="insertDate" type="date" jt="91" mandatory="y" />
+			<column name="insertBy" type="integer" jt="4" mandatory="y" />
+			<column name="barcode" type="varchar" length="50" jt="12" >
+				<comment><![CDATA[code-barres / QR code (scan en caisse)]]></comment>
+			</column>
+			<column name="photo" type="varchar" length="255" jt="12" >
+				<comment><![CDATA[chemin / URL de la photo du produit]]></comment>
+			</column>
+			<column name="minStock" type="double" jt="8" >
+				<comment><![CDATA[seuil d'alerte stock bas (Notification LOW_STOCK) ; NULL = pas d'alerte]]></comment>
+			</column>
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="pk_Product" unique="PRIMARY_KEY" >
+				<column name="productId" />
+			</index>
+			<index name="unq_Product_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<index name="unq_Product_company_code" unique="UNIQUE_CONSTRAINT" >
+				<column name="companyId" />
+				<column name="code" />
+			</index>
+			<index name="unq_Product_company_barcode" unique="UNIQUE_CONSTRAINT" >
+				<column name="companyId" />
+				<column name="barcode" />
+			</index>
+			<fk name="fk_product_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+			<fk name="fk_product_company" to_schema="Default" to_table="Company" >
+				<fk_column name="companyId" pk="companyId" />
+			</fk>
+			<fk name="fk_product_producttype" to_schema="Default" to_table="ProductType" >
+				<fk_column name="productTypeId" pk="productTypeId" />
+			</fk>
+		</table>
+		<table name="ProductParameters" >
+			<column name="productParametersId" type="integer" jt="4" mandatory="y" />
+			<column name="initPrice" type="double" jt="8" />
+			<column name="retailSalesAmount" type="bigint" jt="-5" />
+			<column name="retailPrice_max_prince" type="bigint" jt="-5" mandatory="y" />
+			<column name="wholesalePrice" type="bigint" jt="-5" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="insertDate" type="date" jt="91" />
+			<column name="dateValidFrom" type="date" jt="91" />
+			<column name="dateValidTo" type="date" jt="91" />
+			<column name="isActive" type="boolean" length="1" jt="-7" />
+			<column name="productID" type="integer" jt="4" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="Pk_ProductParameters_productParametersId" unique="PRIMARY_KEY" >
+				<column name="productParametersId" />
+			</index>
+			<index name="unq_ProductParameters_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_productparameters_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+			<fk name="fk_productparameters_product" to_schema="Default" to_table="Product" >
+				<fk_column name="productID" pk="productId" />
+			</fk>
+		</table>
+		<table name="ProductType" >
+			<column name="productTypeId" type="integer" jt="4" mandatory="y" />
+			<column name="name" type="varchar" length="100" jt="12" />
+			<column name="code" type="varchar" length="10" jt="12" />
+			<column name="insertDate" type="date" jt="91" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="parentID" type="integer" jt="4" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="pk_ProductType" unique="PRIMARY_KEY" >
+				<column name="productTypeId" />
+			</index>
+			<index name="unq_ProductType_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="Fk_ProductType" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+			<fk name="fk_producttype_producttype" to_schema="Default" to_table="ProductType" >
+				<fk_column name="parentID" pk="productTypeId" />
+			</fk>
+		</table>
+		<table name="Purchase" >
+			<comment><![CDATA[Achat fournisseur (en-tete). Cycle : DRAFT > ORDERED > PURCHASED > LABELED > DELIVERED > RECEIVED (ou CANCELLED). Le stock n'est touche qu'a RECEIVED, via StockMovement IN (sourceType=PURCHASE).]]></comment>
+			<column name="purchaseId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="supplierId" type="integer" jt="4" mandatory="y" />
+			<column name="storageID" type="integer" jt="4" mandatory="y" >
+				<comment><![CDATA[depot destinataire]]></comment>
+			</column>
+			<column name="reference" type="varchar" length="30" jt="12" />
+			<column name="status" type="varchar" length="15" jt="12" mandatory="y" >
+				<defo>'DRAFT'</defo>
+				<comment><![CDATA['DRAFT' | 'ORDERED' | 'PURCHASED' | 'LABELED' | 'DELIVERED' | 'RECEIVED' | 'CANCELLED']]></comment>
+			</column>
+			<column name="orderDate" type="date" jt="91" />
+			<column name="purchasedDate" type="date" jt="91" />
+			<column name="labeledDate" type="date" jt="91" />
+			<column name="deliveredDate" type="date" jt="91" />
+			<column name="receivedDate" type="date" jt="91" />
+			<column name="totalAmount" type="bigint" jt="-5" />
+			<column name="insertBy" type="integer" jt="4" >
+				<comment><![CDATA[agent d'approvisionnement]]></comment>
+			</column>
+			<column name="receivedBy" type="integer" jt="4" >
+				<comment><![CDATA[agent qui valide la reception]]></comment>
+			</column>
+			<column name="note" type="text" jt="-1" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" >
+				<comment><![CDATA[derniere modification, posee par le SERVEUR (curseur de pull incremental)]]></comment>
+			</column>
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_Purchase_purchaseId" unique="PRIMARY_KEY" >
+				<column name="purchaseId" />
+			</index>
+			<index name="unq_Purchase_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_purchase_supplier" to_schema="Default" to_table="Supplier" >
+				<fk_column name="supplierId" pk="supplierId" />
+			</fk>
+			<fk name="fk_purchase_storage" to_schema="Default" to_table="Storage" >
+				<fk_column name="storageID" pk="storageID" />
+			</fk>
+			<fk name="fk_purchase_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+			<fk name="fk_purchase_received" to_schema="Default" to_table="user" >
+				<fk_column name="receivedBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="PurchaseLine" >
+			<column name="purchaseLineId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="purchaseId" type="integer" jt="4" mandatory="y" />
+			<column name="productId" type="integer" jt="4" mandatory="y" />
+			<column name="quantityOrdered" type="double" jt="8" mandatory="y" />
+			<column name="quantityReceived" type="double" jt="8" >
+				<comment><![CDATA[NULL tant que non recu ; peut differer de quantityOrdered (manquants, casse)]]></comment>
+			</column>
+			<column name="unitPrice" type="double" jt="8" mandatory="y" >
+				<comment><![CDATA[prix d'achat fige]]></comment>
+			</column>
+			<column name="lineAmount" type="bigint" jt="-5" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_PurchaseLine_purchaseLineId" unique="PRIMARY_KEY" >
+				<column name="purchaseLineId" />
+			</index>
+			<index name="unq_PurchaseLine_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_purchaseline_purchase" to_schema="Default" to_table="Purchase" >
+				<fk_column name="purchaseId" pk="purchaseId" />
+			</fk>
+			<fk name="fk_purchaseline_product" to_schema="Default" to_table="Product" >
+				<fk_column name="productId" pk="productId" />
+			</fk>
+		</table>
+		<table name="Supplier" >
+			<comment><![CDATA[Fournisseur chez qui l'agent d'approvisionnement achete.]]></comment>
+			<column name="supplierId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="name" type="varchar" length="100" jt="12" mandatory="y" />
+			<column name="phone" type="varchar" length="20" jt="12" />
+			<column name="address" type="varchar" length="100" jt="12" />
+			<column name="companyId" type="integer" jt="4" mandatory="y" />
+			<column name="isActive" type="boolean" jt="-7" >
+				<defo>1</defo>
+			</column>
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="insertDate" type="date" jt="91" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="Pk_Supplier_supplierId" unique="PRIMARY_KEY" >
+				<column name="supplierId" />
+			</index>
+			<index name="unq_Supplier_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_supplier_company" to_schema="Default" to_table="Company" >
+				<fk_column name="companyId" pk="companyId" />
+			</fk>
+			<fk name="fk_supplier_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="Sale" >
+			<column name="saleId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="storeId" type="integer" jt="4" />
+			<column name="saleDate" type="date" jt="91" />
+			<column name="totalAmount" type="bigint" jt="-5" />
+			<column name="reference" type="varchar" length="15" jt="12" />
+			<column name="insertBy" type="integer" jt="4" >
+				<comment><![CDATA[seller staff]]></comment>
+			</column>
+			<column name="approvedBy" type="integer" jt="4" >
+				<comment><![CDATA[cash desk]]></comment>
+			</column>
+			<column name="finalisedBy" type="integer" jt="4" >
+				<comment><![CDATA[storage Agent role]]></comment>
+			</column>
+			<column name="note" type="text" length="600" jt="-1" />
+			<column name="status" type="char" length="15" jt="1" >
+				<comment><![CDATA[init: vente initié
+paid: paiement effectué
+booked: livré
+cancelled: vente annulée (stock remis, voir cancelledBy/cancelledAt)]]></comment>
+			</column>
+			<column name="type" type="char" length="20" jt="1" >
+				<comment><![CDATA[wholesale: vente en gros
+retail: vente en détails]]></comment>
+			</column>
+			<column name="customerId" type="integer" jt="4" >
+				<comment><![CDATA[NULL si vente comptant anonyme ; obligatoire si credit/gros]]></comment>
+			</column>
+			<column name="paymentType" type="varchar" length="12" jt="12" >
+				<comment><![CDATA['CASH' | 'CREDIT' | 'MIXED']]></comment>
+			</column>
+			<column name="discountAmount" type="bigint" jt="-5" >
+				<defo>0</defo>
+				<comment><![CDATA[remise globale sur la vente (en plus des remises par ligne)]]></comment>
+			</column>
+			<column name="paidAmount" type="bigint" jt="-5" >
+				<defo>0</defo>
+				<comment><![CDATA[montant regle immediatement (especes / mobile money). Part a credit = totalAmount - paidAmount. CASH : = totalAmount ; CREDIT : 0 ; MIXED : entre les deux]]></comment>
+			</column>
+			<column name="cancelledBy" type="integer" jt="4" />
+			<column name="cancelledAt" type="datetime" jt="93" />
+			<column name="cancelReason" type="text" jt="-1" />
+			<column name="cashSessionId" type="integer" jt="4" >
+				<comment><![CDATA[session de caisse dans laquelle la vente est encaissee (renseigne au passage en paid)]]></comment>
+			</column>
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" >
+				<comment><![CDATA[derniere modification, posee par le SERVEUR (curseur de pull incremental)]]></comment>
+			</column>
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_Sale_saleId" unique="PRIMARY_KEY" >
+				<column name="saleId" />
+			</index>
+			<index name="unq_Sale_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<index name="unq_Sale_store_reference" unique="UNIQUE_CONSTRAINT" >
+				<column name="storeId" />
+				<column name="reference" />
+			</index>
+			<fk name="fk_sale_store" to_schema="Default" to_table="Store" >
+				<fk_column name="storeId" pk="storeId" />
+			</fk>
+			<fk name="fk_sale_user_init" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+			<fk name="fk_sale_customer" to_schema="Default" to_table="Customer" >
+				<fk_column name="customerId" pk="customerId" />
+			</fk>
+			<fk name="fk_sale_cancelled" to_schema="Default" to_table="user" >
+				<fk_column name="cancelledBy" pk="userID" />
+			</fk>
+			<fk name="fk_sale_cashsession" to_schema="Default" to_table="CashSession" >
+				<fk_column name="cashSessionId" pk="cashSessionId" />
+			</fk>
+			<fk name="fk_sale_approved" to_schema="Default" to_table="user" >
+				<fk_column name="approvedBy" pk="userID" />
+			</fk>
+			<fk name="fk_sale_finalised" to_schema="Default" to_table="user" >
+				<fk_column name="finalisedBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="SaleLine" >
+			<column name="saleLineId" type="integer" jt="4" mandatory="y" />
+			<column name="saleId" type="integer" jt="4" />
+			<column name="productId" type="integer" jt="4" />
+			<column name="quantity" type="double" jt="8" />
+			<column name="unitPrice" type="bigint" jt="-5" />
+			<column name="lineAmount" type="bigint" jt="-5" >
+				<comment><![CDATA[retailSalesAmount in ProductParameters for retail sale and 
+
+wholesalePrice for wholesale sale]]></comment>
+			</column>
+			<column name="discountAmount" type="bigint" jt="-5" >
+				<defo>0</defo>
+				<comment><![CDATA[remise sur la ligne (montant)]]></comment>
+			</column>
+			<column name="unitCost" type="double" jt="8" >
+				<comment><![CDATA[CMUP fige au moment de la vente (calcul de la marge) ; repris pour les retours client]]></comment>
+			</column>
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_SaleLine_saleLineId" unique="PRIMARY_KEY" >
+				<column name="saleLineId" />
+			</index>
+			<index name="unq_SaleLine_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_saleline_sale" to_schema="Default" to_table="Sale" >
+				<fk_column name="saleId" pk="saleId" />
+			</fk>
+			<fk name="fk_saleline_product" to_schema="Default" to_table="Product" >
+				<fk_column name="productId" pk="productId" />
+			</fk>
+		</table>
+		<table name="Stock" >
+			<column name="stockId" type="integer" jt="4" mandatory="y" />
+			<column name="storageID" type="integer" jt="4" mandatory="y" />
+			<column name="productId" type="integer" jt="4" mandatory="y" />
+			<column name="quantity" type="double" jt="8" >
+				<defo>0</defo>
+			</column>
+			<column name="avgCost" type="double" jt="8" >
+				<comment><![CDATA[CMUP : cout moyen unitaire pondere courant du produit dans ce depot (recalcule a chaque entree)]]></comment>
+			</column>
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_Stock_stockId" unique="PRIMARY_KEY" >
+				<column name="stockId" />
+			</index>
+			<index name="unq_Stock_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<index name="unq_Stock_storage_product" unique="UNIQUE_CONSTRAINT" >
+				<column name="storageID" />
+				<column name="productId" />
+			</index>
+			<fk name="fk_stock_storage" to_schema="Default" to_table="Storage" >
+				<fk_column name="storageID" pk="storageID" />
+			</fk>
+			<fk name="fk_stock_product" to_schema="Default" to_table="Product" >
+				<fk_column name="productId" pk="productId" />
+			</fk>
+		</table>
+		<table name="StockMovement" >
+			<column name="stockMovementId" type="integer" jt="4" mandatory="y" />
+			<column name="productId" type="integer" jt="4" />
+			<column name="storageID" type="integer" jt="4" />
+			<column name="type" type="varchar" length="20" jt="12" mandatory="y" >
+				<comment><![CDATA['IN' | 'OUT' | 'TRANSFER' | 'ADJUST_IN' (surplus : + stock) | 'ADJUST_OUT' (manque ou perte : - stock)]]></comment>
+			</column>
+			<column name="quantity" type="double" jt="8" mandatory="y" />
+			<column name="unitCost" type="double" jt="8" >
+				<comment><![CDATA[cout unitaire du mouvement : prix d achat pour IN, CMUP du moment pour OUT/TRANSFER]]></comment>
+			</column>
+			<column name="sourceStorageId" type="integer" length="5" jt="4" />
+			<column name="destinationStorageId" type="integer" jt="4" />
+			<column name="sourceType" type="varchar" length="20" jt="12" >
+				<comment><![CDATA['SALE' | 'PURCHASE' | 'TRANSFER' | 'MANUAL' (perte ou correction manuelle, motif dans note) | 'SALE_RETURN' | 'PURCHASE_RETURN' | 'COUNT' | 'REPLENISHMENT' | 'OPENING' (stock initial)]]></comment>
+			</column>
+			<column name="sourceId" type="integer" jt="4" >
+				<comment><![CDATA[id de la Sale / Purchase / ... a l'origine du mouvement]]></comment>
+			</column>
+			<column name="movementDate" type="date" jt="91" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="reference" type="varchar" length="15" jt="12" />
+			<column name="note" type="text" length="600" jt="-1" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_StockMovement_stockMovementId" unique="PRIMARY_KEY" >
+				<column name="stockMovementId" />
+			</index>
+			<index name="unq_StockMovement_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_stockmovement_product" to_schema="Default" to_table="Product" >
+				<fk_column name="productId" pk="productId" />
+			</fk>
+			<fk name="fk_stockmovement_storage" to_schema="Default" to_table="Storage" >
+				<fk_column name="storageID" pk="storageID" />
+			</fk>
+			<fk name="fk_stockmovement_storage_source" to_schema="Default" to_table="Storage" >
+				<fk_column name="sourceStorageId" pk="storageID" />
+			</fk>
+			<fk name="fk_stockmovement_storage_destination" to_schema="Default" to_table="Storage" >
+				<fk_column name="destinationStorageId" pk="storageID" />
+			</fk>
+			<fk name="fk_stockmovement_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="Storage" >
+			<column name="storageID" type="integer" jt="4" mandatory="y" />
+			<column name="name" type="varchar" length="100" jt="12" mandatory="y" />
+			<column name="code" type="varchar" length="10" jt="12" mandatory="y" />
+			<column name="address" type="varchar" length="100" jt="12" mandatory="y" />
+			<column name="level" type="smallint" jt="5" mandatory="y" />
+			<column name="companyId" type="integer" jt="4" mandatory="y" />
+			<column name="insertDate" type="date" jt="91" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="storageParentId" type="integer" jt="4" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="pk_Storage" unique="PRIMARY_KEY" >
+				<column name="storageID" />
+			</index>
+			<index name="unq_Storage_code" unique="UNIQUE_CONSTRAINT" >
+				<column name="companyId" />
+				<column name="code" />
+			</index>
+			<index name="unq_Storage_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="Fk_Storage" to_schema="Default" to_table="Company" >
+				<fk_column name="companyId" pk="companyId" />
+			</fk>
+			<fk name="fk_storage_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+			<fk name="fk_storage_storage" to_schema="Default" to_table="Storage" >
+				<fk_column name="storageParentId" pk="storageID" />
+			</fk>
+		</table>
+		<table name="Store" >
+			<column name="storeId" type="integer" jt="4" mandatory="y" />
+			<column name="name" type="varchar" length="100" jt="12" mandatory="y" />
+			<column name="code" type="varchar" length="10" jt="12" mandatory="y" />
+			<column name="address" type="varchar" length="100" jt="12" mandatory="y" />
+			<column name="defaultStorageId" type="integer" jt="4" mandatory="y" />
+			<column name="companyId" type="integer" jt="4" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="insertDate" type="date" jt="91" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="pk_Store" unique="PRIMARY_KEY" >
+				<column name="storeId" />
+			</index>
+			<index name="unq_Store_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="Fk_Store_company" to_schema="Default" to_table="Company" >
+				<fk_column name="companyId" pk="companyId" />
+			</fk>
+			<fk name="Fk_Store_storage" to_schema="Default" to_table="Storage" >
+				<fk_column name="defaultStorageId" pk="storageID" />
+			</fk>
+			<fk name="fk_store_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="SyncLog" >
+			<column name="syncLogId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="uuid" type="varchar" length="500" jt="12" >
+				<comment><![CDATA[-- id of this sync run]]></comment>
+			</column>
+			<column name="deviceId" type="text" jt="-1" />
+			<column name="direction" type="text" jt="-1" >
+				<comment><![CDATA[-- 'PUSH' | 'PULL']]></comment>
+			</column>
+			<column name="tableName" type="varchar" length="100" jt="12" />
+			<column name="rowsSent" type="integer" jt="4" />
+			<column name="rowsReceived" type="integer" jt="4" />
+			<column name="rowsFailed" type="integer" jt="4" />
+			<column name="status" type="text" length="1" jt="-1" />
+			<column name="lastSyncAt" type="datetime" jt="93" />
+			<column name="errorMessage" type="text" jt="-1" />
+			<column name="startedAt" type="datetime" jt="93" />
+			<column name="finishedAt" type="datetime" jt="93" />
+			<index name="Pk_SyncLog_syncLogId" unique="PRIMARY_KEY" >
+				<column name="syncLogId" />
+			</index>
+		</table>
+		<table name="user" >
+			<column name="userID" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="pk_user" unique="PRIMARY_KEY" >
+				<column name="userID" />
+			</index>
+			<index name="unq_user_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+		</table>
+		<table name="Role" >
+			<comment><![CDATA[Role applicatif propre a une societe (l'authentification reste geree par Django DRF). Un role = un ensemble de privileges (RolePrivilege) defini par le proprietaire (RG-X6, point B tranche). Roles de depart crees a la creation de la societe : OWNER (isSystem, tous les privileges, non modifiable), MANAGER, CASHIER, SELLER, STORAGE_AGENT, PURCHASING_AGENT (modifiables).]]></comment>
+			<column name="roleId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="companyId" type="integer" jt="4" mandatory="y" />
+			<column name="code" type="varchar" length="30" jt="12" mandatory="y" />
+			<column name="name" type="varchar" length="100" jt="12" mandatory="y" />
+			<column name="description" type="text" jt="-1" />
+			<column name="isActive" type="boolean" jt="-7" >
+				<defo>1</defo>
+			</column>
+			<column name="isSystem" type="boolean" jt="-7" >
+				<defo>0</defo>
+				<comment><![CDATA[1 = role proprietaire : tous les privileges, ni modifiable ni supprimable.]]></comment>
+			</column>
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="Pk_Role_roleId" unique="PRIMARY_KEY" >
+				<column name="roleId" />
+			</index>
+			<index name="unq_Role_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<index name="unq_Role_company_code" unique="UNIQUE_CONSTRAINT" >
+				<column name="companyId" />
+				<column name="code" />
+			</index>
+			<fk name="fk_role_company" to_schema="Default" to_table="Company" >
+				<fk_column name="companyId" pk="companyId" />
+			</fk>
+		</table>
+		<table name="RolePrivilege" >
+			<comment><![CDATA[Privilege accorde a un role (RG-X6). privilegeCode vient du catalogue fige cote code (ex. sale.create, sale.pay, stock.adjust, user.manage) : un privilege = une action metier. Suppression logique (isDeleted) pour retirer un privilege.]]></comment>
+			<column name="rolePrivilegeId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="roleId" type="integer" jt="4" mandatory="y" />
+			<column name="privilegeCode" type="varchar" length="50" jt="12" mandatory="y" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="insertDate" type="date" jt="91" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="Pk_RolePrivilege_rolePrivilegeId" unique="PRIMARY_KEY" >
+				<column name="rolePrivilegeId" />
+			</index>
+			<index name="unq_RolePrivilege_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<index name="unq_RolePrivilege_role_privilege" unique="UNIQUE_CONSTRAINT" >
+				<column name="roleId" />
+				<column name="privilegeCode" />
+			</index>
+			<fk name="fk_roleprivilege_role" to_schema="Default" to_table="Role" >
+				<fk_column name="roleId" pk="roleId" />
+			</fk>
+		</table>
+		<table name="UserRole" >
+			<comment><![CDATA[Affectation d'un role a un utilisateur (un utilisateur peut avoir plusieurs roles).]]></comment>
+			<column name="userRoleId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="userId" type="integer" jt="4" mandatory="y" />
+			<column name="roleId" type="integer" jt="4" mandatory="y" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="insertDate" type="date" jt="91" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="Pk_UserRole_userRoleId" unique="PRIMARY_KEY" >
+				<column name="userRoleId" />
+			</index>
+			<index name="unq_UserRole_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<index name="unq_UserRole_user_role" unique="UNIQUE_CONSTRAINT" >
+				<column name="userId" />
+				<column name="roleId" />
+			</index>
+			<fk name="fk_userrole_user" to_schema="Default" to_table="user" >
+				<fk_column name="userId" pk="userID" />
+			</fk>
+			<fk name="fk_userrole_role" to_schema="Default" to_table="Role" >
+				<fk_column name="roleId" pk="roleId" />
+			</fk>
+		</table>
+		<table name="UserStore" >
+			<comment><![CDATA[Affectation d'un utilisateur a un point de vente (RG-X6). Vendeur et caissier n'operent que dans leurs points de vente (vente, retour, ouverture de session de caisse) ; gerant et proprietaire voient toute la societe. Suppression logique (isDeleted) pour retirer l'affectation.]]></comment>
+			<column name="userStoreId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="userId" type="integer" jt="4" mandatory="y" />
+			<column name="storeId" type="integer" jt="4" mandatory="y" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="insertDate" type="date" jt="91" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="Pk_UserStore_userStoreId" unique="PRIMARY_KEY" >
+				<column name="userStoreId" />
+			</index>
+			<index name="unq_UserStore_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<index name="unq_UserStore_user_store" unique="UNIQUE_CONSTRAINT" >
+				<column name="userId" />
+				<column name="storeId" />
+			</index>
+			<fk name="fk_userstore_user" to_schema="Default" to_table="user" >
+				<fk_column name="userId" pk="userID" />
+			</fk>
+			<fk name="fk_userstore_store" to_schema="Default" to_table="Store" >
+				<fk_column name="storeId" pk="storeId" />
+			</fk>
+		</table>
+		<table name="UserStorage" >
+			<comment><![CDATA[Affectation d'un utilisateur a un depot (RG-X6). Agent depot et agent d'approvisionnement n'operent que sur leurs depots (mouvements, inventaires, reappro, reception d'achat) ; gerant et proprietaire voient toute la societe. Suppression logique (isDeleted).]]></comment>
+			<column name="userStorageId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="userId" type="integer" jt="4" mandatory="y" />
+			<column name="storageID" type="integer" jt="4" mandatory="y" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="insertDate" type="date" jt="91" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="Pk_UserStorage_userStorageId" unique="PRIMARY_KEY" >
+				<column name="userStorageId" />
+			</index>
+			<index name="unq_UserStorage_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<index name="unq_UserStorage_user_storage" unique="UNIQUE_CONSTRAINT" >
+				<column name="userId" />
+				<column name="storageID" />
+			</index>
+			<fk name="fk_userstorage_user" to_schema="Default" to_table="user" >
+				<fk_column name="userId" pk="userID" />
+			</fk>
+			<fk name="fk_userstorage_storage" to_schema="Default" to_table="Storage" >
+				<fk_column name="storageID" pk="storageID" />
+			</fk>
+		</table>
+		<table name="StockCount" >
+			<comment><![CDATA[Inventaire physique d'un depot. A la validation : un StockMovement ADJUST_IN (ecart positif) ou ADJUST_OUT (ecart negatif), sourceType='COUNT', par ligne en ecart ; quantity = valeur absolue de l ecart.]]></comment>
+			<column name="stockCountId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="storageID" type="integer" jt="4" mandatory="y" />
+			<column name="reference" type="varchar" length="30" jt="12" />
+			<column name="status" type="varchar" length="10" jt="12" mandatory="y" >
+				<defo>'DRAFT'</defo>
+				<comment><![CDATA['DRAFT' | 'VALIDATED' | 'CANCELLED']]></comment>
+			</column>
+			<column name="countDate" type="date" jt="91" mandatory="y" />
+			<column name="note" type="text" jt="-1" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="validatedBy" type="integer" jt="4" />
+			<column name="validatedAt" type="datetime" jt="93" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" >
+				<comment><![CDATA[derniere modification, posee par le SERVEUR (curseur de pull incremental)]]></comment>
+			</column>
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_StockCount_stockCountId" unique="PRIMARY_KEY" >
+				<column name="stockCountId" />
+			</index>
+			<index name="unq_StockCount_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_stockcount_storage" to_schema="Default" to_table="Storage" >
+				<fk_column name="storageID" pk="storageID" />
+			</fk>
+			<fk name="fk_stockcount_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+			<fk name="fk_stockcount_validated" to_schema="Default" to_table="user" >
+				<fk_column name="validatedBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="StockCountLine" >
+			<column name="stockCountLineId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="stockCountId" type="integer" jt="4" mandatory="y" />
+			<column name="productId" type="integer" jt="4" mandatory="y" />
+			<column name="theoreticalQty" type="double" jt="8" >
+				<comment><![CDATA[Stock.quantity au moment du comptage]]></comment>
+			</column>
+			<column name="countedQty" type="double" jt="8" >
+				<comment><![CDATA[quantite comptee physiquement]]></comment>
+			</column>
+			<column name="difference" type="double" jt="8" >
+				<comment><![CDATA[countedQty - theoreticalQty]]></comment>
+			</column>
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_StockCountLine_stockCountLineId" unique="PRIMARY_KEY" >
+				<column name="stockCountLineId" />
+			</index>
+			<index name="unq_StockCountLine_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_stockcountline_count" to_schema="Default" to_table="StockCount" >
+				<fk_column name="stockCountId" pk="stockCountId" />
+			</fk>
+			<fk name="fk_stockcountline_product" to_schema="Default" to_table="Product" >
+				<fk_column name="productId" pk="productId" />
+			</fk>
+		</table>
+		<table name="ReplenishmentRequest" >
+			<comment><![CDATA[Demande de reapprovisionnement d'un depot (demandeur) vers son depot parent (fournisseur). Satisfaite par un transfert (StockMovement sourceType='REPLENISHMENT').]]></comment>
+			<column name="replenishmentRequestId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="requesterStorageId" type="integer" jt="4" mandatory="y" >
+				<comment><![CDATA[depot qui demande]]></comment>
+			</column>
+			<column name="supplierStorageId" type="integer" jt="4" mandatory="y" >
+				<comment><![CDATA[depot qui fournit (en general storageParentId)]]></comment>
+			</column>
+			<column name="reference" type="varchar" length="30" jt="12" />
+			<column name="status" type="varchar" length="12" jt="12" mandatory="y" >
+				<defo>'DRAFT'</defo>
+				<comment><![CDATA['DRAFT' | 'REQUESTED' | 'APPROVED' | 'REJECTED' | 'FULFILLED' | 'CANCELLED']]></comment>
+			</column>
+			<column name="requestDate" type="date" jt="91" mandatory="y" />
+			<column name="note" type="text" jt="-1" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="approvedBy" type="integer" jt="4" />
+			<column name="approvedAt" type="datetime" jt="93" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" >
+				<comment><![CDATA[derniere modification, posee par le SERVEUR (curseur de pull incremental)]]></comment>
+			</column>
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_ReplenishmentRequest_replenishmentRequestId" unique="PRIMARY_KEY" >
+				<column name="replenishmentRequestId" />
+			</index>
+			<index name="unq_ReplenishmentRequest_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_replreq_requester" to_schema="Default" to_table="Storage" >
+				<fk_column name="requesterStorageId" pk="storageID" />
+			</fk>
+			<fk name="fk_replreq_supplier" to_schema="Default" to_table="Storage" >
+				<fk_column name="supplierStorageId" pk="storageID" />
+			</fk>
+			<fk name="fk_replreq_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+			<fk name="fk_replreq_approved" to_schema="Default" to_table="user" >
+				<fk_column name="approvedBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="ReplenishmentRequestLine" >
+			<column name="replenishmentRequestLineId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="replenishmentRequestId" type="integer" jt="4" mandatory="y" />
+			<column name="productId" type="integer" jt="4" mandatory="y" />
+			<column name="quantityRequested" type="double" jt="8" mandatory="y" />
+			<column name="quantityApproved" type="double" jt="8" >
+				<comment><![CDATA[NULL tant que non traite]]></comment>
+			</column>
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_ReplenishmentRequestLine_replenishmentRequestLineId" unique="PRIMARY_KEY" >
+				<column name="replenishmentRequestLineId" />
+			</index>
+			<index name="unq_ReplenishmentRequestLine_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_replreqline_request" to_schema="Default" to_table="ReplenishmentRequest" >
+				<fk_column name="replenishmentRequestId" pk="replenishmentRequestId" />
+			</fk>
+			<fk name="fk_replreqline_product" to_schema="Default" to_table="Product" >
+				<fk_column name="productId" pk="productId" />
+			</fk>
+		</table>
+		<table name="Transfer" >
+			<comment><![CDATA[Transfert entre depots (document, decide le 10/12, RG-S10). Cycle PREPARATION -> SENT (sortie TRANSFER au depot source, CMUP fige) -> RECEIVED (entree TRANSFER au depot destination ; ecart envoye - recu = perte en transit ADJUST_OUT motivee) ; CANCELLED seulement avant envoi. Peut naitre d'une demande de reappro satisfaite.]]></comment>
+			<column name="transferId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="sourceStorageId" type="integer" jt="4" mandatory="y" >
+				<comment><![CDATA[depot qui expedie]]></comment>
+			</column>
+			<column name="destinationStorageId" type="integer" jt="4" mandatory="y" >
+				<comment><![CDATA[depot qui recoit]]></comment>
+			</column>
+			<column name="replenishmentRequestId" type="integer" jt="4" >
+				<comment><![CDATA[demande de reappro a l'origine du transfert (NULL = transfert saisi directement)]]></comment>
+			</column>
+			<column name="reference" type="varchar" length="30" jt="12" >
+				<comment><![CDATA[TR-xxxxxx, attribuee a l'envoi (DocumentSequence)]]></comment>
+			</column>
+			<column name="status" type="varchar" length="12" jt="12" mandatory="y" >
+				<defo>'PREPARATION'</defo>
+				<comment><![CDATA['PREPARATION' | 'SENT' | 'RECEIVED' | 'CANCELLED']]></comment>
+			</column>
+			<column name="transferDate" type="date" jt="91" mandatory="y" />
+			<column name="note" type="text" jt="-1" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="sentBy" type="integer" jt="4" />
+			<column name="sentAt" type="datetime" jt="93" />
+			<column name="receivedBy" type="integer" jt="4" />
+			<column name="receivedAt" type="datetime" jt="93" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" >
+				<comment><![CDATA[derniere modification, posee par le SERVEUR (curseur de pull incremental)]]></comment>
+			</column>
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_Transfer_transferId" unique="PRIMARY_KEY" >
+				<column name="transferId" />
+			</index>
+			<index name="unq_Transfer_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_transfer_source" to_schema="Default" to_table="Storage" >
+				<fk_column name="sourceStorageId" pk="storageID" />
+			</fk>
+			<fk name="fk_transfer_destination" to_schema="Default" to_table="Storage" >
+				<fk_column name="destinationStorageId" pk="storageID" />
+			</fk>
+			<fk name="fk_transfer_replreq" to_schema="Default" to_table="ReplenishmentRequest" >
+				<fk_column name="replenishmentRequestId" pk="replenishmentRequestId" />
+			</fk>
+			<fk name="fk_transfer_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+			<fk name="fk_transfer_sent" to_schema="Default" to_table="user" >
+				<fk_column name="sentBy" pk="userID" />
+			</fk>
+			<fk name="fk_transfer_received" to_schema="Default" to_table="user" >
+				<fk_column name="receivedBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="TransferLine" >
+			<column name="transferLineId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="transferId" type="integer" jt="4" mandatory="y" />
+			<column name="productId" type="integer" jt="4" mandatory="y" />
+			<column name="quantitySent" type="double" jt="8" mandatory="y" >
+				<comment><![CDATA[quantite preparee puis expediee (modifiable en PREPARATION)]]></comment>
+			</column>
+			<column name="quantityReceived" type="double" jt="8" >
+				<comment><![CDATA[NULL tant que non recu ; 0 <= quantityReceived <= quantitySent]]></comment>
+			</column>
+			<column name="unitCost" type="double" jt="8" >
+				<comment><![CDATA[CMUP du depot source fige a l'envoi = cout d'entree a destination]]></comment>
+			</column>
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_TransferLine_transferLineId" unique="PRIMARY_KEY" >
+				<column name="transferLineId" />
+			</index>
+			<index name="unq_TransferLine_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<index name="unq_TransferLine_transfer_product" unique="UNIQUE_CONSTRAINT" >
+				<column name="transferId" />
+				<column name="productId" />
+			</index>
+			<fk name="fk_transferline_transfer" to_schema="Default" to_table="Transfer" >
+				<fk_column name="transferId" pk="transferId" />
+			</fk>
+			<fk name="fk_transferline_product" to_schema="Default" to_table="Product" >
+				<fk_column name="productId" pk="productId" />
+			</fk>
+		</table>
+		<table name="SupplierPayment" >
+			<comment><![CDATA[Paiement (total, partiel ou acompte) d'un achat fournisseur. Dette = Purchase.totalAmount - somme(SupplierPayment.amount). Genere une CoffreOperation OUT (sourceType='SUPPLIER_PAYMENT', sourceId=supplierPaymentId).]]></comment>
+			<column name="supplierPaymentId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="purchaseId" type="integer" jt="4" mandatory="y" />
+			<column name="amount" type="bigint" jt="-5" mandatory="y" />
+			<column name="mode" type="varchar" length="15" jt="12" >
+				<comment><![CDATA['CASH' | 'MOBILE_MONEY' | 'BANK']]></comment>
+			</column>
+			<column name="paymentDate" type="date" jt="91" mandatory="y" />
+			<column name="reference" type="varchar" length="30" jt="12" />
+			<column name="note" type="text" jt="-1" />
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_SupplierPayment_supplierPaymentId" unique="PRIMARY_KEY" >
+				<column name="supplierPaymentId" />
+			</index>
+			<index name="unq_SupplierPayment_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_supplierpayment_purchase" to_schema="Default" to_table="Purchase" >
+				<fk_column name="purchaseId" pk="purchaseId" />
+			</fk>
+			<fk name="fk_supplierpayment_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="PurchaseReturn" >
+			<comment><![CDATA[Retour de marchandise a un fournisseur. A la validation : StockMovement OUT (sourceType='PURCHASE_RETURN').]]></comment>
+			<column name="purchaseReturnId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="purchaseId" type="integer" jt="4" mandatory="y" />
+			<column name="storageID" type="integer" jt="4" mandatory="y" >
+				<comment><![CDATA[depot dont sort la marchandise]]></comment>
+			</column>
+			<column name="reference" type="varchar" length="30" jt="12" />
+			<column name="status" type="varchar" length="10" jt="12" mandatory="y" >
+				<defo>'DRAFT'</defo>
+				<comment><![CDATA['DRAFT' | 'VALIDATED' | 'CANCELLED']]></comment>
+			</column>
+			<column name="returnDate" type="date" jt="91" mandatory="y" />
+			<column name="reason" type="text" jt="-1" />
+			<column name="totalAmount" type="bigint" jt="-5" >
+				<comment><![CDATA[valeur retournee (avoir / remboursement attendu)]]></comment>
+			</column>
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" >
+				<comment><![CDATA[derniere modification, posee par le SERVEUR (curseur de pull incremental)]]></comment>
+			</column>
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_PurchaseReturn_purchaseReturnId" unique="PRIMARY_KEY" >
+				<column name="purchaseReturnId" />
+			</index>
+			<index name="unq_PurchaseReturn_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_purchasereturn_purchase" to_schema="Default" to_table="Purchase" >
+				<fk_column name="purchaseId" pk="purchaseId" />
+			</fk>
+			<fk name="fk_purchasereturn_storage" to_schema="Default" to_table="Storage" >
+				<fk_column name="storageID" pk="storageID" />
+			</fk>
+			<fk name="fk_purchasereturn_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="PurchaseReturnLine" >
+			<column name="purchaseReturnLineId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="purchaseReturnId" type="integer" jt="4" mandatory="y" />
+			<column name="productId" type="integer" jt="4" mandatory="y" />
+			<column name="quantity" type="double" jt="8" mandatory="y" />
+			<column name="unitPrice" type="double" jt="8" />
+			<column name="lineAmount" type="bigint" jt="-5" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_PurchaseReturnLine_purchaseReturnLineId" unique="PRIMARY_KEY" >
+				<column name="purchaseReturnLineId" />
+			</index>
+			<index name="unq_PurchaseReturnLine_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_purchasereturnline_return" to_schema="Default" to_table="PurchaseReturn" >
+				<fk_column name="purchaseReturnId" pk="purchaseReturnId" />
+			</fk>
+			<fk name="fk_purchasereturnline_product" to_schema="Default" to_table="Product" >
+				<fk_column name="productId" pk="productId" />
+			</fk>
+		</table>
+		<table name="SaleReturn" >
+			<comment><![CDATA[Retour client / avoir sur une vente. A la validation : StockMovement IN (sourceType='SALE_RETURN') et, si remboursement, CashOperation OUT (sourceType='SALE_REFUND') ; si CREDIT_NOTE, diminue l'encours du client.]]></comment>
+			<column name="saleReturnId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="saleId" type="integer" jt="4" mandatory="y" />
+			<column name="storageID" type="integer" jt="4" mandatory="y" >
+				<comment><![CDATA[depot qui reprend la marchandise]]></comment>
+			</column>
+			<column name="reference" type="varchar" length="30" jt="12" />
+			<column name="status" type="varchar" length="10" jt="12" mandatory="y" >
+				<defo>'DRAFT'</defo>
+				<comment><![CDATA['DRAFT' | 'VALIDATED' | 'CANCELLED']]></comment>
+			</column>
+			<column name="returnDate" type="date" jt="91" mandatory="y" />
+			<column name="reason" type="text" jt="-1" />
+			<column name="totalAmount" type="bigint" jt="-5" />
+			<column name="refundMode" type="varchar" length="15" jt="12" >
+				<comment><![CDATA['CASH' | 'MOBILE_MONEY' | 'CREDIT_NOTE' (avoir)]]></comment>
+			</column>
+			<column name="cashSessionId" type="integer" jt="4" >
+				<comment><![CDATA[session de caisse qui rembourse (NULL si avoir)]]></comment>
+			</column>
+			<column name="insertBy" type="integer" jt="4" />
+			<column name="approvedBy" type="integer" jt="4" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" >
+				<comment><![CDATA[derniere modification, posee par le SERVEUR (curseur de pull incremental)]]></comment>
+			</column>
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_SaleReturn_saleReturnId" unique="PRIMARY_KEY" >
+				<column name="saleReturnId" />
+			</index>
+			<index name="unq_SaleReturn_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_salereturn_sale" to_schema="Default" to_table="Sale" >
+				<fk_column name="saleId" pk="saleId" />
+			</fk>
+			<fk name="fk_salereturn_storage" to_schema="Default" to_table="Storage" >
+				<fk_column name="storageID" pk="storageID" />
+			</fk>
+			<fk name="fk_salereturn_session" to_schema="Default" to_table="CashSession" >
+				<fk_column name="cashSessionId" pk="cashSessionId" />
+			</fk>
+			<fk name="fk_salereturn_user" to_schema="Default" to_table="user" >
+				<fk_column name="insertBy" pk="userID" />
+			</fk>
+			<fk name="fk_salereturn_approved" to_schema="Default" to_table="user" >
+				<fk_column name="approvedBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="SaleReturnLine" >
+			<column name="saleReturnLineId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="saleReturnId" type="integer" jt="4" mandatory="y" />
+			<column name="saleLineId" type="integer" jt="4" >
+				<comment><![CDATA[ligne de vente d'origine]]></comment>
+			</column>
+			<column name="productId" type="integer" jt="4" mandatory="y" />
+			<column name="quantity" type="double" jt="8" mandatory="y" />
+			<column name="unitPrice" type="bigint" jt="-5" />
+			<column name="lineAmount" type="bigint" jt="-5" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_SaleReturnLine_saleReturnLineId" unique="PRIMARY_KEY" >
+				<column name="saleReturnLineId" />
+			</index>
+			<index name="unq_SaleReturnLine_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_salereturnline_return" to_schema="Default" to_table="SaleReturn" >
+				<fk_column name="saleReturnId" pk="saleReturnId" />
+			</fk>
+			<fk name="fk_salereturnline_saleline" to_schema="Default" to_table="SaleLine" >
+				<fk_column name="saleLineId" pk="saleLineId" />
+			</fk>
+			<fk name="fk_salereturnline_product" to_schema="Default" to_table="Product" >
+				<fk_column name="productId" pk="productId" />
+			</fk>
+		</table>
+		<table name="AccountingPeriod" >
+			<comment><![CDATA[Periode comptable. Une fois CLOSED, plus d'ecriture GlEntry dans la periode (controle applicatif).]]></comment>
+			<column name="accountingPeriodId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="companyId" type="integer" jt="4" mandatory="y" />
+			<column name="name" type="varchar" length="50" jt="12" mandatory="y" />
+			<column name="startDate" type="date" jt="91" mandatory="y" />
+			<column name="endDate" type="date" jt="91" mandatory="y" />
+			<column name="status" type="varchar" length="10" jt="12" mandatory="y" >
+				<defo>'OPEN'</defo>
+				<comment><![CDATA['OPEN' | 'CLOSED']]></comment>
+			</column>
+			<column name="closedBy" type="integer" jt="4" />
+			<column name="closedAt" type="datetime" jt="93" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="Pk_AccountingPeriod_accountingPeriodId" unique="PRIMARY_KEY" >
+				<column name="accountingPeriodId" />
+			</index>
+			<index name="unq_AccountingPeriod_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<index name="unq_AccountingPeriod_company_name" unique="UNIQUE_CONSTRAINT" >
+				<column name="companyId" />
+				<column name="name" />
+			</index>
+			<fk name="fk_accountingperiod_company" to_schema="Default" to_table="Company" >
+				<fk_column name="companyId" pk="companyId" />
+			</fk>
+			<fk name="fk_accountingperiod_user" to_schema="Default" to_table="user" >
+				<fk_column name="closedBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="Notification" >
+			<comment><![CDATA[Notification applicative (stock bas, echeance de pret, ecart de caisse...). userId NULL = visible par tous les utilisateurs de la societe.]]></comment>
+			<column name="notificationId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="companyId" type="integer" jt="4" mandatory="y" />
+			<column name="userId" type="integer" jt="4" />
+			<column name="type" type="varchar" length="30" jt="12" mandatory="y" >
+				<comment><![CDATA['LOW_STOCK' | 'LOAN_DUE' | 'LOAN_LATE' | 'CASH_DIFFERENCE' | 'EXPENSE_PENDING' | 'REPLENISHMENT_REQUEST' | 'TRANSFER_SENT' ...]]></comment>
+			</column>
+			<column name="title" type="varchar" length="150" jt="12" />
+			<column name="message" type="text" jt="-1" />
+			<column name="entityType" type="varchar" length="50" jt="12" />
+			<column name="entityId" type="integer" jt="4" />
+			<column name="isRead" type="boolean" jt="-7" >
+				<defo>0</defo>
+			</column>
+			<column name="createdAt" type="datetime" jt="93" mandatory="y" />
+			<column name="readAt" type="datetime" jt="93" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" >
+				<comment><![CDATA[derniere modification, posee par le SERVEUR (curseur de pull incremental)]]></comment>
+			</column>
+			<column name="syncedAt" type="datetime" jt="93" />
+			<index name="Pk_Notification_notificationId" unique="PRIMARY_KEY" >
+				<column name="notificationId" />
+			</index>
+			<index name="unq_Notification_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<fk name="fk_notification_company" to_schema="Default" to_table="Company" >
+				<fk_column name="companyId" pk="companyId" />
+			</fk>
+			<fk name="fk_notification_user" to_schema="Default" to_table="user" >
+				<fk_column name="userId" pk="userID" />
+			</fk>
+		</table>
+		<table name="CompanySetting" >
+			<comment><![CDATA[Parametres par societe (cle / valeur). Ex : DISCOUNT_MAX_PERCENT, EXPENSE_PROOF_MIN_AMOUNT, REQUIRE_PRODUCT_PHOTO, CREDIT_LATE_DAYS, CASH_DIFFERENCE_TOLERANCE, SYNC_CONFLICT_POLICY.]]></comment>
+			<column name="companySettingId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="companyId" type="integer" jt="4" mandatory="y" />
+			<column name="settingKey" type="varchar" length="50" jt="12" mandatory="y" >
+				<comment><![CDATA[nom du parametre (ex : DISCOUNT_MAX_PERCENT)]]></comment>
+			</column>
+			<column name="settingValue" type="varchar" length="255" jt="12" >
+				<comment><![CDATA[valeur sous forme de texte (convertie par l application)]]></comment>
+			</column>
+			<column name="updatedBy" type="integer" jt="4" />
+			<column name="uuid" type="varchar" length="36" jt="12" mandatory="y" />
+			<column name="updatedAt" type="datetime" jt="93" />
+			<column name="syncedAt" type="datetime" jt="93" />
+			<column name="isDeleted" type="integer" jt="4" >
+				<defo>0</defo>
+			</column>
+			<index name="Pk_CompanySetting_companySettingId" unique="PRIMARY_KEY" >
+				<column name="companySettingId" />
+			</index>
+			<index name="unq_CompanySetting_uuid" unique="UNIQUE_CONSTRAINT" >
+				<column name="uuid" />
+			</index>
+			<index name="unq_CompanySetting_company_key" unique="UNIQUE_CONSTRAINT" >
+				<column name="companyId" />
+				<column name="settingKey" />
+			</index>
+			<fk name="fk_companysetting_company" to_schema="Default" to_table="Company" >
+				<fk_column name="companyId" pk="companyId" />
+			</fk>
+			<fk name="fk_companysetting_user" to_schema="Default" to_table="user" >
+				<fk_column name="updatedBy" pk="userID" />
+			</fk>
+		</table>
+		<table name="DocumentSequence" >
+			<comment><![CDATA[Compteur local de numerotation sans trou (un appareil par point de vente). NON synchronisee : propre a chaque appareil. reference = prefixe du docType + lastNumber (ex : V-000124).]]></comment>
+			<column name="documentSequenceId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="deviceId" type="varchar" length="50" jt="12" mandatory="y" >
+				<comment><![CDATA[identifiant de l appareil (le meme que SyncLog.deviceId)]]></comment>
+			</column>
+			<column name="docType" type="varchar" length="10" jt="12" mandatory="y" >
+				<comment><![CDATA['SALE' | 'SALE_RETURN' | 'PURCHASE' | 'STOCK_MOVEMENT' | 'EXPENSE' ...]]></comment>
+			</column>
+			<column name="lastNumber" type="integer" jt="4" mandatory="y" >
+				<defo>0</defo>
+				<comment><![CDATA[dernier numero attribue ; jamais reutilise, meme apres annulation du document]]></comment>
+			</column>
+			<index name="Pk_DocumentSequence_documentSequenceId" unique="PRIMARY_KEY" >
+				<column name="documentSequenceId" />
+			</index>
+			<index name="unq_DocumentSequence_device_type" unique="UNIQUE_CONSTRAINT" >
+				<column name="deviceId" />
+				<column name="docType" />
+			</index>
+		</table>
+		<table name="SyncCursor" >
+			<comment><![CDATA[Curseur de synchronisation par table (LOCAL a l appareil, non synchronise). Pull incremental : tables en ajout seul = lastServerId (PK serveur) ; tables modifiables = lastUpdatedAt (heure serveur).]]></comment>
+			<column name="syncCursorId" type="integer" jt="4" mandatory="y" autoincrement="y" />
+			<column name="tableName" type="varchar" length="100" jt="12" mandatory="y" />
+			<column name="lastServerId" type="integer" jt="4" >
+				<defo>0</defo>
+				<comment><![CDATA[plus grand PK serveur deja recu pour cette table]]></comment>
+			</column>
+			<column name="lastUpdatedAt" type="datetime" jt="93" >
+				<comment><![CDATA[plus grand updatedAt serveur deja recu (tables modifiables)]]></comment>
+			</column>
+			<column name="lastPulledAt" type="datetime" jt="93" />
+			<index name="Pk_SyncCursor_syncCursorId" unique="PRIMARY_KEY" >
+				<column name="syncCursorId" />
+			</index>
+			<index name="unq_SyncCursor_table" unique="UNIQUE_CONSTRAINT" >
+				<column name="tableName" />
+			</index>
+		</table>
+	</schema>
+	<connector name="Sqlite" database="Sqlite" driver_class="org.sqlite.JDBC" driver_jar="sqlite-jdbc-3.30.1.jar" driver_desc="Standard" url="jdbc:sqlite:E:/minonja/project/Tsenako/myApp/database_schema.sqlite3" host="localhost" port="7210" instance="E:/minonja/project/Tsenako/myApp/database_schema.sqlite3" />
+	<layout name="Default Layout" id="Layout_1a71" show_relation="columns" >
+		<entity schema="Default" name="AuditLog" color="F4BEE7" x="256" y="1056" />
+		<entity schema="Default" name="BusinessEventLog" color="F4BEE7" x="384" y="1072" />
+		<entity schema="Default" name="CapitalInjection" color="FFB84D" x="2032" y="1344" />
+		<entity schema="Default" name="CashOperation" color="FFD966" x="2416" y="944" />
+		<entity schema="Default" name="CashRegister" color="FFD966" x="2032" y="976" />
+		<entity schema="Default" name="CashSession" color="FFD966" x="2208" y="944" />
+		<entity schema="Default" name="Coffre" color="FFD966" x="1872" y="1200" />
+		<entity schema="Default" name="CoffreOperation" color="FFD966" x="1872" y="1440" />
+		<entity schema="Default" name="Company" color="BED3F4" x="976" y="448" />
+		<entity schema="Default" name="CreditRepayment" color="FFC966" x="2656" y="928" />
+		<entity schema="Default" name="Customer" color="FFE066" x="1872" y="960" />
+		<entity schema="Default" name="Expense" color="FFC966" x="2640" y="1392" />
+		<entity schema="Default" name="ExpenseCategory" color="FFC966" x="2448" y="1408" />
+		<entity schema="Default" name="GlAccount" color="F4BED8" x="416" y="96" />
+		<entity schema="Default" name="GlAccountTransactionType" color="F4BED8" x="1280" y="80" />
+		<entity schema="Default" name="GlAccountTransactionTypeParameters" color="F4BED8" x="1696" y="80" />
+		<entity schema="Default" name="GlEntry" color="F4BED8" x="960" y="80" />
+		<entity schema="Default" name="GlEntryLine" color="F4BED8" x="672" y="96" />
+		<entity schema="Default" name="LoanInstallment" color="FFB84D" x="2208" y="1360" />
+		<entity schema="Default" name="Product" color="CCCC33" x="1504" y="528" />
+		<entity schema="Default" name="ProductParameters" color="CCCC33" x="2096" y="480" />
+		<entity schema="Default" name="ProductType" color="CCCC33" x="1792" y="512" />
+		<entity schema="Default" name="Purchase" color="E6B3FF" x="704" y="1300" />
+		<entity schema="Default" name="PurchaseLine" color="E6B3FF" x="928" y="1300" />
+		<entity schema="Default" name="Supplier" color="E6B3FF" x="480" y="1300" />
+		<entity schema="Default" name="Sale" color="C1D8EE" x="208" y="416" />
+		<entity schema="Default" name="SaleLine" color="C1D8EE" x="48" y="416" />
+		<entity schema="Default" name="Stock" color="F4BED8" x="704" y="1040" />
+		<entity schema="Default" name="StockMovement" color="F4BED8" x="928" y="1008" />
+		<entity schema="Default" name="Storage" color="008000" x="1376" y="1024" />
+		<entity schema="Default" name="Store" color="008000" x="1648" y="1008" />
+		<entity schema="Default" name="SyncLog" color="F4BEE7" x="64" y="1008" />
+		<entity schema="Default" name="user" color="F4BED8" x="752" y="736" />
+		<entity schema="Default" name="Role" color="F4BED8" x="480" y="760" />
+		<entity schema="Default" name="UserRole" color="F4BED8" x="480" y="900" />
+		<entity schema="Default" name="RolePrivilege" color="F4BED8" x="240" y="760" />
+		<entity schema="Default" name="UserStore" color="F4BED8" x="720" y="900" />
+		<entity schema="Default" name="UserStorage" color="F4BED8" x="960" y="900" />
+		<entity schema="Default" name="StockCount" color="F4BED8" x="704" y="1560" />
+		<entity schema="Default" name="StockCountLine" color="F4BED8" x="928" y="1560" />
+		<entity schema="Default" name="ReplenishmentRequest" color="F4BED8" x="1152" y="1560" />
+		<entity schema="Default" name="ReplenishmentRequestLine" color="F4BED8" x="1376" y="1560" />
+			<entity schema="Default" name="Transfer" color="F4BED8" x="1152" y="1800" />
+			<entity schema="Default" name="TransferLine" color="F4BED8" x="1376" y="1800" />
+		<entity schema="Default" name="SupplierPayment" color="E6B3FF" x="480" y="1500" />
+		<entity schema="Default" name="PurchaseReturn" color="E6B3FF" x="480" y="1700" />
+		<entity schema="Default" name="PurchaseReturnLine" color="E6B3FF" x="704" y="1700" />
+		<entity schema="Default" name="SaleReturn" color="C1D8EE" x="208" y="1700" />
+		<entity schema="Default" name="SaleReturnLine" color="C1D8EE" x="48" y="1700" />
+		<entity schema="Default" name="AccountingPeriod" color="F4BED8" x="1280" y="304" />
+		<entity schema="Default" name="Notification" color="F4BEE7" x="512" y="1072" />
+		<entity schema="Default" name="CompanySetting" color="BED3F4" x="976" y="640" />
+		<entity schema="Default" name="DocumentSequence" color="F4BEE7" x="256" y="1250" />
+		<entity schema="Default" name="SyncCursor" color="F4BEE7" x="256" y="1400" />
+		<group name="Product" color="CCCC33" >
+			<entity schema="Default" name="Product" />
+			<entity schema="Default" name="ProductType" />
+			<entity schema="Default" name="ProductParameters" />
+		</group>
+		<group name="Place" color="008000" >
+			<entity schema="Default" name="Storage" />
+			<entity schema="Default" name="Store" />
+		</group>
+		<group name="Storage_balance" color="FF00FF" >
+			<entity schema="Default" name="Stock" />
+			<entity schema="Default" name="StockMovement" />
+			<entity schema="Default" name="StockCount" />
+			<entity schema="Default" name="StockCountLine" />
+			<entity schema="Default" name="ReplenishmentRequest" />
+			<entity schema="Default" name="ReplenishmentRequestLine" />
+			<entity schema="Default" name="Transfer" />
+			<entity schema="Default" name="TransferLine" />
+		</group>
+		<group name="Purchases" color="E6B3FF" >
+			<entity schema="Default" name="Supplier" />
+			<entity schema="Default" name="Purchase" />
+			<entity schema="Default" name="PurchaseLine" />
+			<entity schema="Default" name="SupplierPayment" />
+			<entity schema="Default" name="PurchaseReturn" />
+			<entity schema="Default" name="PurchaseReturnLine" />
+		</group>
+		<group name="sales" color="6680E6" >
+			<entity schema="Default" name="Sale" />
+			<entity schema="Default" name="SaleLine" />
+			<entity schema="Default" name="SaleReturn" />
+			<entity schema="Default" name="SaleReturnLine" />
+		</group>
+		<group name="Cashdesk" color="FFB84D" >
+			<entity schema="Default" name="Coffre" />
+			<entity schema="Default" name="CashRegister" />
+			<entity schema="Default" name="CashSession" />
+			<entity schema="Default" name="CashOperation" />
+			<entity schema="Default" name="CoffreOperation" />
+			<entity schema="Default" name="CapitalInjection" />
+			<entity schema="Default" name="LoanInstallment" />
+			<entity schema="Default" name="ExpenseCategory" />
+			<entity schema="Default" name="Expense" />
+			<entity schema="Default" name="CreditRepayment" />
+			<entity schema="Default" name="Customer" />
+		</group>
+		<group name="GL" color="FF6666" >
+			<entity schema="Default" name="GlAccount" />
+			<entity schema="Default" name="GlEntryLine" />
+			<entity schema="Default" name="GlAccountTransactionType" />
+			<entity schema="Default" name="GlAccountTransactionTypeParameters" />
+			<entity schema="Default" name="GlEntry" />
+			<entity schema="Default" name="AccountingPeriod" />
+		</group>
+		<group name="LOG" color="661A33" >
+			<entity schema="Default" name="AuditLog" />
+			<entity schema="Default" name="BusinessEventLog" />
+			<entity schema="Default" name="SyncLog" />
+			<entity schema="Default" name="Notification" />
+			<entity schema="Default" name="DocumentSequence" />
+			<entity schema="Default" name="SyncCursor" />
+		</group>
+		<group name="Security" color="ECF0F7" >
+			<entity schema="Default" name="Role" />
+			<entity schema="Default" name="UserRole" />
+			<entity schema="Default" name="RolePrivilege" />
+			<entity schema="Default" name="UserStore" />
+			<entity schema="Default" name="UserStorage" />
+			<entity schema="Default" name="CompanySetting" />
+		</group>
+	</layout>
+	<layout name="Sample Layout with Tools" id="Layout_14e1" show_column_type="y" show_relation="columns" >
+		<entity schema="Default" name="Company" color="BED3F4" x="48" y="176" />
+		<entity schema="Default" name="Product" color="3986C1" x="816" y="176" />
+		<entity schema="Default" name="ProductType" color="BED3F4" x="496" y="176" />
+		<entity schema="Default" name="Storage" color="BED3F4" x="288" y="480" />
+		<entity schema="Default" name="Store" color="BED3F4" x="528" y="480" />
+		<entity schema="Default" name="user" color="BED3F4" x="288" y="176" />
+		<callout x="48" y="80" pointer="Round" >
+			<comment><![CDATA[This is a sample layout with tools. 
+For better understanding the schema create multiple layouts with same or different tables. 
+Double-click on any table, column or foreign key to edit.]]></comment>
+		</callout>
+		<group name="Company" color="ECF0F7" >
+			<entity schema="Default" name="Company" />
+			<entity schema="Default" name="user" />
+			<entity schema="Default" name="Storage" />
+			<entity schema="Default" name="Store" />
+			<entity schema="Default" name="ProductType" />
+		</group>
+		<script name="Sample SQL Editor" id="Editor_164a" language="SQL" >
+			<string><![CDATA[SELECT companyId, name, code, description, userID, NIF, STAT, address, creationDate, signature
+FROM
+	Company y;]]></string>
+		</script>
+		<browser id="Browse_1049" name="Sample Relational Data Browse" confirm_updates="y" >
+			<browse_table schema="Default" entity="Company" x="20" y="20" width="400" height="300" >
+				<browse_table schema="Default" entity="Storage" fk="Fk_Storage" x="440" y="20" width="500" height="350" />
+			</browse_table>
+		</browser>
+		<query id="Query_835" name="Sample Query Builder" >
+			<query_table schema="Default" name="Company" alias="c" x="48" y="48" >
+				<column name="companyId" />
+				<column name="name" />
+				<column name="code" />
+				<column name="description" />
+				<column name="userID" />
+				<column name="NIF" />
+				<column name="STAT" />
+				<column name="address" />
+				<column name="creationDate" />
+				<column name="signature" />
+				<query_table schema="Default" name="Storage" alias="s" x="224" y="48" fk="Fk_Storage" type="Inner Join" >
+					<column name="storageID" />
+					<column name="name" />
+					<column name="code" />
+					<column name="address" />
+					<column name="level" />
+					<column name="companyId" />
+				</query_table>
+			</query_table>
+		</query>
+	</layout>
+</project>

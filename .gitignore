@@ -1,0 +1,49 @@
+# ---- Python / Django (server/) ----
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+*.sqlite3
+*.sqlite3-journal
+/server/.env
+/server/staticfiles/
+/server/media/
+
+# ---- Node / React (web/) ----
+node_modules/
+dist/
+.vite/
+*.local
+*.tsbuildinfo
+
+# ---- Android / Kotlin (mobile/, legacy) ----
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+.cxx/
+
+# ---- IDE / OS ----
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# ---- DbSchema working files (garder MCD.dbs, ignorer les sauvegardes) ----
+conception/*.bak
+conception/.$*.bkp
+conception/*.before-*
+
+# ---- legacy/ : ancienne app, dépôt git autonome, référence seulement ----
+/legacy/
+
+# ---- Divers ----
+*.log
+
+# ---- Docker ----
+/.env

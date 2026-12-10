@@ -1,0 +1,74 @@
+{
+  "_comment": "Vecteurs d'or partages serveur (Python) et mobile (Kotlin). Voir shared/spec/money-and-cmup.md. Les produits quantity*unitPrice sont choisis exacts (entier, demi, quart) pour eviter toute ambiguite flottante sur l'arrondi half-up.",
+  "round_half_up": {
+    "_rule": "RG-M2 : arrondi a l'Ariary le plus proche, moitie vers le haut.",
+    "cases": [
+      { "value": 500.0,   "expected": 500 },
+      { "value": 499.5,   "expected": 500,  "_note": "demi exact -> haut" },
+      { "value": 500.5,   "expected": 501 },
+      { "value": 250.25,  "expected": 250,  "_note": "<.5 -> bas" },
+      { "value": 750.75,  "expected": 751,  "_note": ">.5 -> haut" },
+      { "value": 0.5,     "expected": 1 },
+      { "value": 0.25,    "expected": 0 },
+      { "value": 2502.5,  "expected": 2503 }
+    ]
+  },
+  "sale_line_amount": {
+    "_rule": "RG-M3 : lineAmount = arrondi(quantity*unitPrice) - discountAmount.",
+    "cases": [
+      { "quantity": 1.0,  "unitPrice": 1500, "discountAmount": 0,   "expected": 1500 },
+      { "quantity": 1.5,  "unitPrice": 1000, "discountAmount": 0,   "expected": 1500 },
+      { "quantity": 0.5,  "unitPrice": 999,  "discountAmount": 0,   "expected": 500,  "_note": "499.5 -> 500" },
+      { "quantity": 0.5,  "unitPrice": 1001, "discountAmount": 1,   "expected": 500,  "_note": "500.5 -> 501, -1" },
+      { "quantity": 0.25, "unitPrice": 1001, "discountAmount": 0,   "expected": 250,  "_note": "250.25 -> 250" },
+      { "quantity": 3.0,  "unitPrice": 2000, "discountAmount": 500, "expected": 5500 },
+      { "quantity": 0.125, "unitPrice": 1004, "discountAmount": 0,  "expected": 126,  "_note": "125*1004/1000 = 125.5 -> 126 (chemin millièmes)" },
+      { "quantity": 0.333, "unitPrice": 3000, "discountAmount": 0,  "expected": 999,  "_note": "333*3000/1000 = 999, aucune dérive flottante" }
+    ]
+  },
+  "quantity_to_milli": {
+    "_rule": "RG-M11 : quantity (<= 3 decimales) -> entier de millemes ; au-dela, refus.",
+    "valid": [
+      { "quantity": 1.0,   "expected": 1000 },
+      { "quantity": 1.5,   "expected": 1500 },
+      { "quantity": 0.333, "expected": 333 },
+      { "quantity": 0.001, "expected": 1 }
+    ],
+    "invalid": [
+      { "quantity": 0.3333, "_note": "4e decimale significative -> ValueError" },
+      { "quantity": 1.0005, "_note": "au-dela du millieme -> ValueError" }
+    ]
+  },
+  "sale_total_amount": {
+    "_rule": "RG-M4 : totalAmount = somme(lineAmount) - Sale.discountAmount.",
+    "cases": [
+      { "lineAmounts": [1500, 500, 5500], "saleDiscount": 0,    "expected": 7500 },
+      { "lineAmounts": [1500, 500, 5500], "saleDiscount": 1000, "expected": 6500 },
+      { "lineAmounts": [1000],            "saleDiscount": 1000, "expected": 0 }
+    ]
+  },
+  "discount_percent": {
+    "_rule": "RG-M5 : (somme remises lignes + remise globale) / somme(arrondi(qty*unitPrice)) * 100.",
+    "cases": [
+      { "lineGross": [10000, 10000], "lineDiscounts": [0, 0], "saleDiscount": 2000, "expectedPercent": 10.0 },
+      { "lineGross": [5000],         "lineDiscounts": [500],  "saleDiscount": 0,    "expectedPercent": 10.0 },
+      { "lineGross": [1000, 1000],   "lineDiscounts": [100, 100], "saleDiscount": 100, "expectedPercent": 15.0 }
+    ]
+  },
+  "line_cost_and_margin": {
+    "_rule": "RG-M6 : cout = arrondi(quantity*unitCost) ; marge = lineAmount - cout.",
+    "cases": [
+      { "quantity": 2.0, "unitCost": 1100.0, "lineAmount": 3000, "expectedCost": 2200, "expectedMargin": 800 },
+      { "quantity": 0.5, "unitCost": 999.0,  "lineAmount": 600,  "expectedCost": 500,  "expectedMargin": 100,  "_note": "499.5 -> 500" },
+      { "quantity": 1.0, "unitCost": 1200.0, "lineAmount": 1000, "expectedCost": 1200, "expectedMargin": -200, "_note": "marge negative possible" }
+    ]
+  },
+  "sale_return_line": {
+    "_rule": "RG-M8 : lineAmount retour = arrondi(qtyRetournee * SaleLine.lineAmount / SaleLine.quantity).",
+    "cases": [
+      { "returnedQty": 1.0, "saleLineAmount": 1500, "saleLineQty": 3.0, "expected": 500 },
+      { "returnedQty": 2.0, "saleLineAmount": 1500, "saleLineQty": 3.0, "expected": 1000 },
+      { "returnedQty": 1.0, "saleLineAmount": 1001, "saleLineQty": 2.0, "expected": 501, "_note": "500.5 -> 501" }
+    ]
+  }
+}

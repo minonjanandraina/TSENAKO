@@ -1,0 +1,17 @@
+# Normalise les fins de ligne : LF dans le dépôt, auto en checkout.
+* text=auto eol=lf
+
+# Scripts shell toujours LF.
+*.sh text eol=lf
+
+# Fichiers Windows en CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binaires (pas de normalisation).
+*.dbs binary
+*.png binary
+*.jpg binary
+*.pdf binary
+*.pptx binary
+*.drawio binary

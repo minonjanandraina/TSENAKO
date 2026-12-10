@@ -1,0 +1,36 @@
+{
+  "_comment": "Vecteurs d'or CMUP partages serveur/mobile. Voir shared/spec/money-and-cmup.md section 2. Comparaison avgCost/unitCost avec tolerance 1e-6. Chaque sequence part d'un stock (depot,produit) a 0.",
+  "tolerance": 1e-6,
+  "sequences": [
+    {
+      "name": "cycle_nominal",
+      "_desc": "ouverture, entree a prix different, sortie, nouvelle entree, sortie totale, re-entree sur stock nul.",
+      "steps": [
+        { "op": "IN",  "quantity": 100, "unitCost": 1000, "expectedAvgCost": 1000, "expectedQty": 100, "_note": "OPENING, stock nul -> avgCost = unitCost" },
+        { "op": "IN",  "quantity": 100, "unitCost": 1200, "expectedAvgCost": 1100, "expectedQty": 200 },
+        { "op": "OUT", "quantity": 50,  "expectedUnitCost": 1100, "expectedAvgCost": 1100, "expectedQty": 150, "_note": "sortie au CMUP, CMUP inchange" },
+        { "op": "IN",  "quantity": 50,  "unitCost": 1500, "expectedAvgCost": 1200, "expectedQty": 200, "_note": "(150*1100 + 50*1500)/200 = 1200" },
+        { "op": "OUT", "quantity": 200, "expectedUnitCost": 1200, "expectedAvgCost": 1200, "expectedQty": 0 },
+        { "op": "IN",  "quantity": 10,  "unitCost": 900,  "expectedAvgCost": 900,  "expectedQty": 10, "_note": "stock nul -> avgCost = unitCost" }
+      ]
+    },
+    {
+      "name": "sortie_fige_le_cout_de_vente",
+      "_desc": "la sortie (vente) emporte le CMUP du moment comme SaleLine.unitCost.",
+      "steps": [
+        { "op": "IN",  "quantity": 20, "unitCost": 500,  "expectedAvgCost": 500, "expectedQty": 20 },
+        { "op": "IN",  "quantity": 20, "unitCost": 700,  "expectedAvgCost": 600, "expectedQty": 40 },
+        { "op": "OUT", "quantity": 10, "expectedUnitCost": 600, "expectedAvgCost": 600, "expectedQty": 30, "_note": "SaleLine.unitCost = 600" }
+      ]
+    },
+    {
+      "name": "quantites_decimales",
+      "_desc": "unites fractionnaires (kg).",
+      "steps": [
+        { "op": "IN",  "quantity": 2.5, "unitCost": 400, "expectedAvgCost": 400, "expectedQty": 2.5 },
+        { "op": "IN",  "quantity": 2.5, "unitCost": 600, "expectedAvgCost": 500, "expectedQty": 5.0 },
+        { "op": "OUT", "quantity": 1.5, "expectedUnitCost": 500, "expectedAvgCost": 500, "expectedQty": 3.5 }
+      ]
+    }
+  ]
+}

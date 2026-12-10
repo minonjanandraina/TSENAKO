@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tsenako — Maquette design</title>
+<style>
+  :root{
+    --vert:#0f9d58;        /* valider / entrée */
+    --vert-d:#0c7d46;
+    --rouge:#d93025;       /* annuler / sortie */
+    --bleu:#1a73e8;        /* neutre / action principale */
+    --bleu-d:#1557b0;
+    --jaune:#f9ab00;       /* alerte stock */
+    --ink:#1f2933;
+    --muted:#5f6b7a;
+    --line:#e3e8ef;
+    --bg:#f4f6f9;
+    --card:#ffffff;
+    --radius:16px;
+    --shadow:0 2px 8px rgba(16,24,40,.08), 0 1px 2px rgba(16,24,40,.06);
+    --font:'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.5}
+  h1,h2,h3{margin:0}
+  .wrap{max-width:1180px;margin:0 auto;padding:24px 16px 64px}
+  .intro{margin:8px 0 28px}
+  .intro h1{font-size:26px;letter-spacing:-.5px}
+  .intro p{color:var(--muted);max-width:720px;margin:8px 0 0}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:16px}
+  .legend span{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);background:#fff;border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+  .dot{width:12px;height:12px;border-radius:50%}
+  .section-title{display:flex;align-items:center;gap:10px;margin:40px 0 16px;font-size:15px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .section-title::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  .showcase{display:grid;grid-template-columns:360px 1fr;gap:28px;align-items:start}
+  @media (max-width:880px){.showcase{grid-template-columns:1fr}}
+
+  /* ---------- PHONE (APP) ---------- */
+  .device-label{font-size:13px;font-weight:700;color:var(--muted);margin:0 0 10px;text-align:center}
+  .phone{width:340px;max-width:100%;margin:0 auto;background:#0b1220;border-radius:36px;padding:12px;box-shadow:0 20px 50px rgba(16,24,40,.28)}
+  .phone-screen{background:var(--bg);border-radius:26px;overflow:hidden;height:680px;display:flex;flex-direction:column}
+  .app-top{background:var(--bleu);color:#fff;padding:16px 16px 14px;display:flex;align-items:center;justify-content:space-between}
+  .app-top .store{display:flex;align-items:center;gap:10px}
+  .app-top .avatar{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-weight:700}
+  .app-top small{opacity:.85;font-size:11px;display:block}
+  .app-top b{font-size:15px}
+  .sync-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);padding:5px 10px;border-radius:999px;font-size:11px;font-weight:600}
+  .sync-pill .dot{background:#8affc1}
+  .app-body{flex:1;overflow:auto;padding:16px}
+  .app-hero{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;text-align:center;margin-bottom:16px}
+  .app-hero small{color:var(--muted);font-size:13px}
+  .app-hero .big{font-size:34px;font-weight:800;letter-spacing:-1px;margin-top:2px}
+  .app-hero .big span{font-size:16px;color:var(--muted);font-weight:600}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .bigbtn{border:none;border-radius:var(--radius);padding:20px 12px;color:#fff;font-size:16px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;box-shadow:var(--shadow)}
+  .bigbtn .ic{font-size:30px;line-height:1}
+  .bigbtn small{font-weight:600;opacity:.9;font-size:12px}
+  .b-vente{background:var(--vert)}
+  .b-stock{background:var(--bleu)}
+  .b-entree{background:#6b4fc9}
+  .b-liste{background:#0d7490}
+  .app-list-title{font-weight:700;margin:20px 4px 10px;font-size:14px;color:var(--muted)}
+  .op{background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:12px 14px;display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .op .tag{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-size:18px;color:#fff;flex:none}
+  .op .tag.in{background:var(--vert)}
+  .op .tag.out{background:var(--rouge)}
+  .op .mid{flex:1;min-width:0}
+  .op .mid b{display:block;font-size:14px}
+  .op .mid small{color:var(--muted);font-size:12px}
+  .op .amt{font-weight:800;font-size:15px}
+  .op .amt.in{color:var(--vert-d)}
+  .op .amt.out{color:var(--rouge)}
+  .app-tabbar{display:flex;background:#fff;border-top:1px solid var(--line)}
+  .app-tabbar a{flex:1;text-align:center;padding:10px 4px;color:var(--muted);text-decoration:none;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .app-tabbar a .ic{font-size:20px}
+  .app-tabbar a.active{color:var(--bleu)}
+
+  /* secondary phone: vente en cours */
+  .vente-head{display:flex;align-items:center;gap:10px;background:var(--vert);color:#fff;padding:14px 16px}
+  .vente-head .back{font-size:20px}
+  .vente-head b{font-size:16px}
+  .cart-item{background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:12px;margin-bottom:10px}
+  .cart-item .row1{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .cart-item b{font-size:15px}
+  .cart-item .price{color:var(--muted);font-size:13px}
+  .stepper{display:flex;align-items:center;gap:0;margin-top:10px}
+  .stepper button{width:44px;height:44px;border:none;border-radius:10px;font-size:22px;font-weight:800;cursor:pointer;background:#eef1f6;color:var(--ink)}
+  .stepper .qty{flex:1;text-align:center;font-size:20px;font-weight:800}
+  .cart-total{background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:16px;margin-top:4px;display:flex;justify-content:space-between;align-items:center}
+  .cart-total small{color:var(--muted)}
+  .cart-total .t{font-size:26px;font-weight:800;color:var(--vert-d)}
+  .confirm{display:flex;gap:12px;margin-top:14px}
+  .confirm button{flex:1;border:none;border-radius:14px;padding:18px;font-size:16px;font-weight:800;cursor:pointer}
+  .confirm .cancel{background:#fdecea;color:var(--rouge)}
+  .confirm .ok{background:var(--vert);color:#fff}
+
+  /* ---------- WEB (BACK OFFICE) ---------- */
+  .browser{background:var(--card);border-radius:14px;box-shadow:0 20px 50px rgba(16,24,40,.14);overflow:hidden;border:1px solid var(--line)}
+  .browser-bar{display:flex;align-items:center;gap:8px;background:#eef1f6;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .browser-bar .dots{display:flex;gap:6px}
+  .browser-bar .dots i{width:11px;height:11px;border-radius:50%;display:block}
+  .browser-bar .url{flex:1;background:#fff;border-radius:8px;padding:5px 12px;font-size:12px;color:var(--muted);border:1px solid var(--line)}
+  .app-shell{display:grid;grid-template-columns:210px 1fr}
+  .side{background:#101a2b;color:#c6d0e0;padding:16px 10px;min-height:560px}
+  .side .brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:800;font-size:18px;padding:6px 10px 16px}
+  .side .brand .logo{width:30px;height:30px;border-radius:8px;background:var(--vert);display:grid;place-items:center}
+  .side a{display:flex;align-items:center;gap:12px;color:#c6d0e0;text-decoration:none;padding:12px 12px;border-radius:10px;font-size:14px;font-weight:600;margin-bottom:3px}
+  .side a .ic{font-size:18px;width:22px;text-align:center}
+  .side a.active{background:var(--bleu);color:#fff}
+  .side a:hover:not(.active){background:rgba(255,255,255,.07)}
+  .side .sep{height:1px;background:rgba(255,255,255,.1);margin:12px 8px}
+  .main{padding:22px 24px;background:var(--bg)}
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+  .topbar h2{font-size:20px}
+  .topbar .right{display:flex;align-items:center;gap:12px}
+  .btn{border:none;border-radius:10px;padding:10px 16px;font-weight:700;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+  .btn.primary{background:var(--bleu);color:#fff}
+  .chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--muted);display:inline-flex;gap:7px;align-items:center}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+  @media (max-width:620px){.kpis{grid-template-columns:1fr 1fr}}
+  .kpi{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:16px}
+  .kpi .lab{color:var(--muted);font-size:12px;font-weight:600;display:flex;align-items:center;gap:7px}
+  .kpi .val{font-size:24px;font-weight:800;margin-top:6px;letter-spacing:-.5px}
+  .kpi .delta{font-size:12px;font-weight:700;margin-top:2px}
+  .kpi .delta.up{color:var(--vert-d)}
+  .kpi .delta.down{color:var(--rouge)}
+  .panel{background:var(--card);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+  .panel .ph{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .panel .ph b{font-size:15px}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:12px 18px;font-size:13px}
+  th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;background:#fafbfd}
+  tbody tr{border-top:1px solid var(--line)}
+  td b{font-weight:700}
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
+  .badge.ok{background:#e6f4ea;color:var(--vert-d)}
+  .badge.low{background:#fef7e0;color:#9a6a00}
+  .badge.out{background:#fce8e6;color:var(--rouge)}
+  .muted{color:var(--muted)}
+  .cols{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;margin-top:18px}
+  @media (max-width:760px){.cols{grid-template-columns:1fr}}
+  .note{background:#eef6ff;border:1px solid #cfe2ff;border-radius:12px;padding:14px 16px;font-size:13px;color:#1557b0;margin-top:14px}
+  .note b{color:#0b3d91}
+  /* simple bars for a mini chart */
+  .bars{display:flex;align-items:flex-end;gap:10px;height:120px;padding:16px 18px}
+  .bars .bar{flex:1;background:linear-gradient(var(--bleu),#5b9bf0);border-radius:6px 6px 0 0;position:relative}
+  .bars .bar span{position:absolute;bottom:-20px;left:0;right:0;text-align:center;font-size:11px;color:var(--muted)}
+  .principles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px}
+  @media (max-width:760px){.principles{grid-template-columns:1fr}}
+  .pr{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+  .pr .ic{font-size:22px}
+  .pr b{display:block;margin:8px 0 4px}
+  .pr p{margin:0;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="intro">
+    <h1>Tsenako — proposition d'interface</h1>
+    <p>Deux surfaces, une même logique. L'<b>application</b> (téléphone / poste de vente) est réduite à l'essentiel pour des utilisateurs peu à l'aise avec le numérique : gros boutons, icônes + texte, une action par écran. Le <b>back-office web</b> est plus dense, réservé aux gérants, pour la configuration, les rapports et la comptabilité.</p>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--vert)"></i> Vert = valider / entrée de stock</span>
+      <span><i class="dot" style="background:var(--rouge)"></i> Rouge = annuler / sortie</span>
+      <span><i class="dot" style="background:var(--bleu)"></i> Bleu = action neutre</span>
+      <span><i class="dot" style="background:var(--jaune)"></i> Jaune = alerte stock</span>
+    </div>
+  </div>
+
+  <!-- ============ APP ============ -->
+  <div class="section-title">📱 Application — point de vente (vendeurs)</div>
+  <div class="showcase">
+
+    <div>
+      <p class="device-label">Écran d'accueil</p>
+      <div class="phone"><div class="phone-screen">
+        <div class="app-top">
+          <div class="store">
+            <div class="avatar">R</div>
+            <div><small>Boutique</small><b>Antsenasabotsy</b></div>
+          </div>
+          <span class="sync-pill"><i class="dot"></i> Synchro OK</span>
+        </div>
+        <div class="app-body">
+          <div class="app-hero">
+            <small>Ventes aujourd'hui</small>
+            <div class="big">145 000 <span>Ar</span></div>
+          </div>
+          <div class="grid2">
+            <button class="bigbtn b-vente"><span class="ic">🛒</span>Vendre<small>Nouvelle vente</small></button>
+            <button class="bigbtn b-entree"><span class="ic">📥</span>Entrée<small>Réception stock</small></button>
+            <button class="bigbtn b-stock"><span class="ic">📦</span>Mon stock<small>Voir quantités</small></button>
+            <button class="bigbtn b-liste"><span class="ic">🧾</span>Ventes<small>Historique</small></button>
+          </div>
+          <div class="app-list-title">Dernières opérations</div>
+          <div class="op"><div class="tag out">🛒</div><div class="mid"><b>Vente #1042</b><small>T-shirt ×2 · 11:20</small></div><div class="amt out">− 2</div></div>
+          <div class="op"><div class="tag in">📥</div><div class="mid"><b>Réception</b><small>Jean ×50 · 09:05</small></div><div class="amt in">+ 50</div></div>
+          <div class="op"><div class="tag out">🛒</div><div class="mid"><b>Vente #1041</b><small>Casquette ×1 · 08:40</small></div><div class="amt out">− 1</div></div>
+        </div>
+        <div class="app-tabbar">
+          <a class="active"><span class="ic">🏠</span>Accueil</a>
+          <a><span class="ic">🛒</span>Vendre</a>
+          <a><span class="ic">📦</span>Stock</a>
+          <a><span class="ic">👤</span>Moi</a>
+        </div>
+      </div></div>
+    </div>
+
+    <div>
+      <p class="device-label">Écran « Vente en cours » — une seule tâche, boutons + / −</p>
+      <div class="phone"><div class="phone-screen">
+        <div class="vente-head"><span class="back">←</span><b>Nouvelle vente</b></div>
+        <div class="app-body">
+          <div class="cart-item">
+            <div class="row1"><b>T-shirt col rond</b><span class="price">5 000 Ar</span></div>
+            <div class="stepper"><button>−</button><div class="qty">2</div><button>+</button></div>
+          </div>
+          <div class="cart-item">
+            <div class="row1"><b>Casquette</b><span class="price">8 000 Ar</span></div>
+            <div class="stepper"><button>−</button><div class="qty">1</div><button>+</button></div>
+          </div>
+          <button class="bigbtn b-stock" style="width:100%;margin:6px 0 14px"><span class="ic">➕</span>Ajouter un article</button>
+          <div class="cart-total"><div><small>Total à payer</small></div><div class="t">18 000 Ar</div></div>
+          <div class="confirm">
+            <button class="cancel">✕ Annuler</button>
+            <button class="ok">✓ Encaisser</button>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+  </div>
+
+  <div class="principles">
+    <div class="pr"><div class="ic">👆</div><b>Grandes cibles tactiles</b><p>Boutons ≥ 48px, steppers + / − au lieu de taper des nombres. Moins d'erreurs au doigt.</p></div>
+    <div class="pr"><div class="ic">🏷️</div><b>Icône + mot, jamais seuls</b><p>Chaque action porte un pictogramme ET son libellé. Rien à deviner.</p></div>
+    <div class="pr"><div class="ic">✅</div><b>Couleur = sens</b><p>Vert valide/entre, rouge annule/sort. L'utilisateur lit la couleur avant le texte.</p></div>
+  </div>
+
+  <!-- ============ WEB ============ -->
+  <div class="section-title">💻 Back-office web — gérants</div>
+
+  <div class="browser">
+    <div class="browser-bar">
+      <div class="dots"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+      <div class="url">🔒 tsenako.mg / tableau-de-bord</div>
+    </div>
+    <div class="app-shell">
+      <div class="side">
+        <div class="brand"><span class="logo">🛍️</span> Tsenako</div>
+        <a class="active"><span class="ic">📊</span> Tableau de bord</a>
+        <a><span class="ic">🛒</span> Ventes</a>
+        <a><span class="ic">📦</span> Stock</a>
+        <a><span class="ic">🏷️</span> Produits</a>
+        <a><span class="ic">🏬</span> Dépôts & Boutiques</a>
+        <div class="sep"></div>
+        <a><span class="ic">💰</span> Comptabilité</a>
+        <a><span class="ic">🔄</span> Synchronisation</a>
+        <a><span class="ic">👥</span> Utilisateurs</a>
+        <a><span class="ic">⚙️</span> Paramètres</a>
+      </div>
+      <div class="main">
+        <div class="topbar">
+          <h2>Tableau de bord</h2>
+          <div class="right">
+            <span class="chip"><i class="dot" style="background:var(--vert)"></i> 3 appareils synchronisés</span>
+            <button class="btn primary">+ Nouvelle vente</button>
+          </div>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi"><div class="lab">💵 Ventes du jour</div><div class="val">845 000 Ar</div><div class="delta up">▲ 12 % vs hier</div></div>
+          <div class="kpi"><div class="lab">🧾 Tickets</div><div class="val">37</div><div class="delta up">▲ 5</div></div>
+          <div class="kpi"><div class="lab">📦 Produits en alerte</div><div class="val">4</div><div class="delta down">stock bas</div></div>
+          <div class="kpi"><div class="lab">🏬 Dépôts actifs</div><div class="val">6</div><div class="delta">niveaux 1 → 3</div></div>
+        </div>
+
+        <div class="panel">
+          <div class="ph"><b>Ventes des 7 derniers jours</b><span class="muted" style="font-size:12px">en milliers d'Ariary</span></div>
+          <div class="bars">
+            <div class="bar" style="height:55%"><span>Lun</span></div>
+            <div class="bar" style="height:70%"><span>Mar</span></div>
+            <div class="bar" style="height:45%"><span>Mer</span></div>
+            <div class="bar" style="height:85%"><span>Jeu</span></div>
+            <div class="bar" style="height:60%"><span>Ven</span></div>
+            <div class="bar" style="height:95%"><span>Sam</span></div>
+            <div class="bar" style="height:40%"><span>Dim</span></div>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="panel">
+            <div class="ph"><b>État du stock</b><a href="#" class="muted" style="font-size:12px;text-decoration:none">Tout voir →</a></div>
+            <table>
+              <thead><tr><th>Produit</th><th>Dépôt</th><th>Quantité</th><th>État</th></tr></thead>
+              <tbody>
+                <tr><td><b>T-shirt col rond</b></td><td class="muted">Antsirabe N1</td><td><b>128</b></td><td><span class="badge ok">● OK</span></td></tr>
+                <tr><td><b>Jean homme</b></td><td class="muted">Antsirabe N1</td><td><b>12</b></td><td><span class="badge low">▲ Bas</span></td></tr>
+                <tr><td><b>Casquette</b></td><td class="muted">Antananarivo N2</td><td><b>0</b></td><td><span class="badge out">✕ Rupture</span></td></tr>
+                <tr><td><b>Chemise</b></td><td class="muted">Dépôt central N3</td><td><b>340</b></td><td><span class="badge ok">● OK</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="panel">
+            <div class="ph"><b>Dernière synchro</b></div>
+            <table>
+              <thead><tr><th>Appareil</th><th>Heure</th><th>État</th></tr></thead>
+              <tbody>
+                <tr><td><b>Tél. Antsirabe</b></td><td class="muted">11:42</td><td><span class="badge ok">✓</span></td></tr>
+                <tr><td><b>Poste Tana</b></td><td class="muted">11:40</td><td><span class="badge ok">✓</span></td></tr>
+                <tr><td><b>Tél. Fianar</b></td><td class="muted">09:15</td><td><span class="badge low">⟳ en retard</span></td></tr>
+              </tbody>
+            </table>
+            <div class="note" style="margin:0 18px 18px"><b>Offline-first.</b> Les ventes fonctionnent sans internet ; elles remontent ici dès que l'appareil se reconnecte.</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">🎨 Pourquoi ces choix</div>
+  <div class="principles">
+    <div class="pr"><div class="ic">🧩</div><b>Même langage visuel</b><p>Mêmes couleurs et icônes sur l'app et le web : un gérant qui connaît l'un comprend l'autre.</p></div>
+    <div class="pr"><div class="ic">📴</div><b>L'état de synchro toujours visible</b><p>Une pastille claire (vert / en retard) rassure l'utilisateur sans qu'il ait à comprendre la technique.</p></div>
+    <div class="pr"><div class="ic">🔢</div><b>Chiffres gros et en Ariary</b><p>Montants et quantités dominent l'écran, format local, pour une lecture immédiate.</p></div>
+  </div>
+
+</div>
+</body>
+</html>
