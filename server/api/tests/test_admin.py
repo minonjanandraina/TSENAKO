@@ -113,6 +113,89 @@ def test_invite_rejects_bad_or_taken_email(owner_client, owner):
     assert resp.status_code == 409
 
 
+def test_create_with_profile_and_provisional_password(owner_client, roles, mailoutbox):
+    """Création avec fiche complète et mot de passe provisoire : aucun email, connexion
+    immédiate, changement de mot de passe imposé."""
+    created = owner_client.post("/api/v1/users", {
+        "email": "Rasoa@Example.com", "firstName": " Rasoa ", "lastName": "Rakoto",
+        "phone": "+261 34 12 345 67", "jobTitle": "Caissière du soir", "note": "Remplaçante",
+        "roles": ["CASHIER"], "password": "provis0ire",
+    }, format="json")
+    assert created.status_code == 201, created.data
+    d = created.data
+    assert (d["email"], d["firstName"], d["lastName"], d["fullName"]) == \
+        ("rasoa@example.com", "Rasoa", "Rakoto", "Rasoa Rakoto")
+    assert (d["phone"], d["jobTitle"], d["note"]) == ("+261 34 12 345 67", "Caissière du soir", "Remplaçante")
+    assert d["status"] == "ACTIVE" and d["mustChangePassword"] is True and d["inviteSent"] is False
+    assert mailoutbox == []
+
+    login = APIClient().post("/api/v1/auth/token", {"username": "rasoa@example.com", "password": "provis0ire"},
+                             format="json")
+    assert login.status_code == 200
+    user = APIClient()
+    user.credentials(HTTP_AUTHORIZATION=f"Bearer {login.data['access']}")
+    assert user.get("/api/v1/sales").data["code"] == "PASSWORD_CHANGE_REQUIRED"
+
+
+def test_create_rejects_short_password_and_bad_phone(owner_client, roles):
+    short = owner_client.post("/api/v1/users", {"email": "a@example.com", "password": "court"}, format="json")
+    assert short.status_code == 400
+    phone = owner_client.post("/api/v1/users", {"email": "a@example.com", "phone": "appelle-moi"},
+                              format="json")
+    assert phone.status_code == 400 and phone.data["details"]["field"] == "phone"
+    from django.contrib.auth.models import User as AuthUser
+    assert not AuthUser.objects.filter(username="a@example.com").exists()
+
+
+def test_edit_profile_and_email_changes_login(owner_client, seller, owner):
+    resp = owner_client.patch(f"/api/v1/users/{seller.pk}", {
+        "firstName": "Hery", "lastName": "Andria", "phone": "034 00 000 00",
+        "jobTitle": "Vendeur", "note": "", "email": "hery@example.com",
+    }, format="json")
+    assert resp.status_code == 200, resp.data
+    assert resp.data["fullName"] == "Hery Andria" and resp.data["username"] == "hery@example.com"
+    seller.auth_user.refresh_from_db()
+    assert seller.auth_user.username == "hery@example.com"
+
+    # Email déjà pris par un autre compte → 409, rien n'est modifié.
+    owner.auth_user.email = "owner@example.com"
+    owner.auth_user.save()
+    taken = owner_client.patch(f"/api/v1/users/{seller.pk}",
+                               {"email": "OWNER@example.com", "firstName": "Autre"}, format="json")
+    assert taken.status_code == 409
+    seller.auth_user.refresh_from_db()
+    assert seller.auth_user.first_name == "Hery"
+
+
+def test_manual_password_on_pending_user(owner_client, roles, mailoutbox):
+    """Mot de passe posé à la main sur un invité : compte utilisable tout de suite, changement
+    imposé à la première connexion, lien d'invitation caduc."""
+    created = owner_client.post("/api/v1/users", {"email": "p@example.com", "roles": ["SELLER"]},
+                                format="json")
+    uid, token = _activate_from_mail(mailoutbox[-1])
+    resp = owner_client.patch(f"/api/v1/users/{created.data['id']}", {"password": "m4nuel-mdp"},
+                              format="json")
+    assert resp.data["status"] == "ACTIVE" and resp.data["mustChangePassword"] is True
+    anon = APIClient()
+    assert anon.post("/api/v1/auth/activate", {"uid": uid, "token": token, "password": "passw0rd!"},
+                     format="json").status_code == 400
+    login = anon.post("/api/v1/auth/token", {"username": "p@example.com", "password": "m4nuel-mdp"},
+                      format="json")
+    assert login.status_code == 200
+    user = APIClient()
+    user.credentials(HTTP_AUTHORIZATION=f"Bearer {login.data['access']}")
+    assert user.get("/api/v1/sales").data["code"] == "PASSWORD_CHANGE_REQUIRED"
+
+
+def test_refused_patch_changes_nothing(owner_client, owner):
+    """Désactivation de son propre compte refusée : la fiche envoyée avec n'est pas enregistrée."""
+    resp = owner_client.patch(f"/api/v1/users/{owner.pk}",
+                              {"isActive": False, "firstName": "Pirate"}, format="json")
+    assert resp.status_code == 422 and resp.data["code"] == "SELF_LOCKOUT"
+    owner.auth_user.refresh_from_db()
+    assert owner.auth_user.first_name != "Pirate" and owner.auth_user.is_active
+
+
 def test_owner_cannot_lock_himself_out(owner_client, owner, roles):
     resp = owner_client.delete(f"/api/v1/users/{owner.pk}")
     assert resp.status_code == 422 and resp.data["code"] == "SELF_LOCKOUT"

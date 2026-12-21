@@ -19,6 +19,7 @@ import {
   type Role,
   type RoleInput,
   STATUS_LABEL,
+  type UserProfileInput,
 } from "@/lib/admin";
 import { errorMessage } from "@/lib/errors";
 import { useToast } from "@/lib/toast";
@@ -196,6 +197,7 @@ function UsersTab() {
   const roleByCode = (code: string) => roles.data?.results.find((r) => r.code === code);
 
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<AppUser | null>(null);
   const [addingRole, setAddingRole] = useState<AppUser | null>(null);
   const [password, setPassword] = useState<AppUser | null>(null);
   const [placing, setPlacing] = useState<AppUser | null>(null);
@@ -240,11 +242,11 @@ function UsersTab() {
     <>
       <div className="page-header">
         <p className="muted" style={{ margin: 0 }}>
-          Chaque utilisateur reçoit un email pour activer son compte et choisir son mot de passe. Un
-          utilisateur désactivé ne peut plus se connecter mais reste l'auteur de ses documents
-          (RG-X2).
+          À la création, l'utilisateur reçoit un email pour activer son compte, ou vous lui donnez
+          un mot de passe provisoire qu'il changera à sa première connexion. Un utilisateur
+          désactivé ne peut plus se connecter mais reste l'auteur de ses documents (RG-X2).
         </p>
-        <button onClick={() => setCreating(true)}>Inviter un utilisateur</button>
+        <button onClick={() => setCreating(true)}>Nouvel utilisateur</button>
       </div>
       <DataTable<AppUser>
         rows={users.data?.users}
@@ -253,14 +255,21 @@ function UsersTab() {
         emptyLabel="Aucun utilisateur."
         columns={[
           {
-            key: "username",
-            header: "Identifiant",
+            key: "fullName",
+            header: "Nom",
             render: (u) => (
               <>
-                {u.username}
+                {u.fullName || <span className="muted">—</span>}
                 {u.username === me && <span className="muted"> (vous)</span>}
+                {u.jobTitle && <div className="field-help">{u.jobTitle}</div>}
               </>
             ),
+          },
+          { key: "username", header: "Identifiant" },
+          {
+            key: "phone",
+            header: "Téléphone",
+            render: (u) => u.phone || <span className="muted">—</span>,
           },
           {
             key: "roles",
@@ -313,6 +322,9 @@ function UsersTab() {
         ]}
         rowActions={(u) => (
           <span className="row-actions">
+            <button className="btn-link" onClick={() => setEditing(u)}>
+              Modifier
+            </button>
             {u.status === "PENDING" && (
               <button
                 className="btn-link"
@@ -328,9 +340,9 @@ function UsersTab() {
             <button className="btn-link" onClick={() => setAddingRole(u)}>
               Ajouter un rôle
             </button>
-            {u.status !== "PENDING" && u.username !== me && (
+            {u.username !== me && (
               <button className="btn-link" onClick={() => setPassword(u)}>
-                Réinitialiser le mot de passe
+                {u.status === "PENDING" ? "Définir un mot de passe" : "Modifier le mot de passe"}
               </button>
             )}
             {u.username !== me &&
@@ -350,7 +362,8 @@ function UsersTab() {
         )}
       />
 
-      {creating && <InviteUserDialog onClose={() => setCreating(false)} />}
+      {creating && <UserDialog user={null} onClose={() => setCreating(false)} />}
+      {editing && <UserDialog user={editing} onClose={() => setEditing(null)} />}
       {addingRole && <AddRoleDialog user={addingRole} onClose={() => setAddingRole(null)} />}
       {password && <PasswordDialog user={password} onClose={() => setPassword(null)} />}
       {placing && <PlacesDialog user={placing} onClose={() => setPlacing(null)} />}
@@ -405,17 +418,69 @@ function RoleCheckboxes({
   );
 }
 
-function InviteUserDialog({ onClose }: { onClose: () => void }) {
+const EMPTY_PROFILE: UserProfileInput = {
+  firstName: "",
+  lastName: "",
+  phone: "",
+  jobTitle: "",
+  note: "",
+};
+
+/** Fiche utilisateur : création (`user === null`) ou modification. À la création, choix entre
+ *  invitation par email et mot de passe provisoire (à changer à la première connexion). Les
+ *  rôles, lieux, mot de passe et activation d'un compte existant ont leurs propres actions. */
+function UserDialog({ user, onClose }: { user: AppUser | null; onClose: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
   const roles = useRoles();
-  const [email, setEmail] = useState("");
+  const isNew = user === null;
+  const [profile, setProfile] = useState<UserProfileInput>(
+    user
+      ? {
+          firstName: user.firstName,
+          lastName: user.lastName,
+          phone: user.phone,
+          jobTitle: user.jobTitle,
+          note: user.note,
+        }
+      : EMPTY_PROFILE,
+  );
+  const [email, setEmail] = useState(user?.email ?? "");
   const [roleIds, setRoleIds] = useState<number[]>([]);
+  const [mode, setMode] = useState<"invite" | "password">("invite");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const create = useMutation({
-    mutationFn: () => admin.users.create({ email: email.trim(), roleIds }),
+  const emailChanged = !isNew && email.trim().toLowerCase() !== (user.email ?? "").toLowerCase();
+  const field = (key: keyof UserProfileInput) => ({
+    value: profile[key],
+    onChange: (e: { target: { value: string } }) =>
+      setProfile((p) => ({ ...p, [key]: e.target.value })),
+  });
+
+  const save = useMutation({
+    mutationFn: () => {
+      if (!isNew)
+        // L'email n'est envoyé que s'il change (un ancien compte peut ne pas en avoir).
+        return admin.users.update(user.id, {
+          ...profile,
+          ...(emailChanged ? { email: email.trim() } : {}),
+        });
+      return admin.users.create({
+        ...profile,
+        email: email.trim(),
+        roleIds,
+        ...(mode === "password" ? { password } : {}),
+      });
+    },
     onSuccess: (u) => {
-      if (u.inviteSent) toast.success(`Invitation envoyée à ${u.email}.`);
+      const sent = (u as AppUser & { inviteSent?: boolean }).inviteSent;
+      if (!isNew) toast.success("Fiche utilisateur enregistrée.");
+      else if (mode === "password")
+        toast.success(
+          "Utilisateur créé. Donnez-lui son mot de passe provisoire : il devra le changer à la première connexion.",
+        );
+      else if (sent) toast.success(`Invitation envoyée à ${u.email}.`);
       else toast.error("Compte créé, mais l'email n'a pas pu partir : renvoyez l'invitation.");
       void qc.invalidateQueries({ queryKey: ["users"] });
       void qc.invalidateQueries({ queryKey: ["roles"] });
@@ -426,53 +491,160 @@ function InviteUserDialog({ onClose }: { onClose: () => void }) {
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (roleIds.length === 0) {
-      setError("Choisissez au moins un rôle.");
-      return;
-    }
+    if (!profile.firstName.trim() || !profile.lastName.trim())
+      return setError("Prénom et nom obligatoires.");
+    if (!email.trim() && (isNew || user.email)) return setError("Adresse email obligatoire.");
+    if (isNew && roleIds.length === 0) return setError("Choisissez au moins un rôle.");
+    if (isNew && mode === "password" && password.length < MIN_PASSWORD)
+      return setError(`Mot de passe provisoire : ${MIN_PASSWORD} caractères minimum.`);
     setError(null);
-    create.mutate();
+    save.mutate();
   }
 
+  const submitLabel = !isNew
+    ? "Enregistrer"
+    : mode === "password"
+      ? "Créer l'utilisateur"
+      : "Envoyer l'invitation";
+
   return (
-    <Modal title="Inviter un utilisateur" open onClose={onClose}>
-      <form className="crud-form" onSubmit={submit}>
+    <Modal
+      title={isNew ? "Nouvel utilisateur" : `Modifier ${user.fullName || user.username}`}
+      open
+      onClose={onClose}
+    >
+      <form className="crud-form" onSubmit={submit} noValidate>
         {error && (
           <div className="error-banner" role="alert">
             {error}
           </div>
         )}
-        <label className="field">
-          <span className="field-label">
-            Adresse email <span className="req">*</span>
-          </span>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="off"
-            required
-          />
-          <span className="field-help">
-            Elle sert d'identifiant. Un lien d'activation valable 48 h y sera envoyé.
-          </span>
-        </label>
-        <fieldset className="field">
-          <legend className="field-label">
-            Rôles <span className="req">*</span>
-          </legend>
-          <RoleCheckboxes
-            roles={roles.data?.results ?? []}
-            selected={roleIds}
-            onChange={setRoleIds}
-          />
-        </fieldset>
+        <div className="form-sections">
+          <fieldset className="form-section">
+            <legend>Identité</legend>
+            <label className="field">
+              <span className="field-label">
+                Prénom <span className="req">*</span>
+              </span>
+              <input {...field("firstName")} autoComplete="off" />
+            </label>
+            <label className="field">
+              <span className="field-label">
+                Nom <span className="req">*</span>
+              </span>
+              <input {...field("lastName")} autoComplete="off" />
+            </label>
+            <label className="field">
+              <span className="field-label">Fonction / poste</span>
+              <input {...field("jobTitle")} placeholder="ex. Caissière du soir" />
+              <span className="field-help">Libellé libre ; les droits viennent des rôles.</span>
+            </label>
+          </fieldset>
+
+          <fieldset className="form-section">
+            <legend>Contact et connexion</legend>
+            <label className="field">
+              <span className="field-label">
+                Adresse email <span className="req">*</span>
+              </span>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="off"
+              />
+              <span className="field-help">
+                {emailChanged
+                  ? "Attention : l'email est l'identifiant, la connexion se fera avec la nouvelle adresse."
+                  : "Elle sert d'identifiant de connexion."}
+              </span>
+            </label>
+            <label className="field">
+              <span className="field-label">Téléphone</span>
+              <input {...field("phone")} type="tel" placeholder="ex. +261 34 12 345 67" />
+            </label>
+          </fieldset>
+
+          {isNew && (
+            <fieldset className="form-section">
+              <legend>Accès</legend>
+              <fieldset className="field">
+                <legend className="field-label">
+                  Rôles <span className="req">*</span>
+                </legend>
+                <RoleCheckboxes
+                  roles={roles.data?.results ?? []}
+                  selected={roleIds}
+                  onChange={setRoleIds}
+                />
+              </fieldset>
+              <fieldset className="field">
+                <legend className="field-label">Première connexion</legend>
+                <label className="field-inline field">
+                  <input
+                    type="radio"
+                    name="mode"
+                    checked={mode === "invite"}
+                    onChange={() => setMode("invite")}
+                  />
+                  Envoyer une invitation par email (lien valable 48 h)
+                </label>
+                <label className="field-inline field">
+                  <input
+                    type="radio"
+                    name="mode"
+                    checked={mode === "password"}
+                    onChange={() => setMode("password")}
+                  />
+                  Définir un mot de passe provisoire
+                </label>
+                {mode === "password" && (
+                  <label className="field">
+                    <span className="field-label">
+                      Mot de passe provisoire <span className="req">*</span>
+                    </span>
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      autoComplete="new-password"
+                    />
+                    <span className="field-help">
+                      {MIN_PASSWORD} caractères minimum. À changer à la première connexion ; aucun
+                      email n'est envoyé.
+                    </span>
+                  </label>
+                )}
+                {mode === "password" && (
+                  <label className="field field-inline">
+                    <input
+                      type="checkbox"
+                      className="checkbox"
+                      checked={showPassword}
+                      onChange={(e) => setShowPassword(e.target.checked)}
+                    />
+                    Afficher le mot de passe
+                  </label>
+                )}
+              </fieldset>
+            </fieldset>
+          )}
+
+          <fieldset className="form-section">
+            <legend>Note interne</legend>
+            <label className="field">
+              <span className="field-label">Note</span>
+              <textarea {...field("note")} rows={4} />
+              <span className="field-help">Visible des seuls administrateurs.</span>
+            </label>
+          </fieldset>
+        </div>
         <div className="form-actions">
           <button type="button" className="btn-secondary" onClick={onClose}>
             Annuler
           </button>
-          <button type="submit" disabled={create.isPending || !email.trim()}>
-            Envoyer l'invitation
+          <button type="submit" disabled={save.isPending}>
+            {save.isPending ? "Enregistrement…" : submitLabel}
           </button>
         </div>
       </form>
@@ -480,8 +652,6 @@ function InviteUserDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Résumé des lieux d'un utilisateur : « Toute la société » s'il a le privilège place.all,
- *  alerte « Aucun lieu » s'il a des rôles mais aucune affectation (il ne peut rien faire). */
 function PlacesCell({
   user,
   storeName,
@@ -642,10 +812,14 @@ function PasswordDialog({ user, onClose }: { user: AppUser; onClose: () => void 
   const toast = useToast();
   const qc = useQueryClient();
   const [password, setPassword] = useState("");
+  const [visible, setVisible] = useState(false);
+  const pending = user.status === "PENDING";
   const save = useMutation({
     mutationFn: () => admin.users.update(user.id, { password }),
     onSuccess: () => {
-      toast.success("Mot de passe provisoire enregistré : à changer à la prochaine connexion.");
+      toast.success(
+        "Mot de passe enregistré : l'utilisateur devra le changer à sa prochaine connexion.",
+      );
       void qc.invalidateQueries({ queryKey: ["users"] });
       onClose();
     },
@@ -654,7 +828,11 @@ function PasswordDialog({ user, onClose }: { user: AppUser; onClose: () => void 
   const tooShort = password.length < MIN_PASSWORD;
 
   return (
-    <Modal title={`Réinitialiser le mot de passe de ${user.username}`} open onClose={onClose}>
+    <Modal
+      title={`${pending ? "Définir" : "Modifier"} le mot de passe de ${user.fullName || user.username}`}
+      open
+      onClose={onClose}
+    >
       <form
         className="crud-form"
         onSubmit={(e) => {
@@ -665,15 +843,25 @@ function PasswordDialog({ user, onClose }: { user: AppUser; onClose: () => void 
         <label className="field">
           <span className="field-label">Mot de passe provisoire</span>
           <input
-            type="password"
+            type={visible ? "text" : "password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="new-password"
           />
           <span className="field-help">
-            {MIN_PASSWORD} caractères minimum. Transmettez-le à l'utilisateur : il devra le
-            remplacer dès sa prochaine connexion.
+            {MIN_PASSWORD} caractères minimum. Transmettez-le à l'utilisateur : le changement de mot
+            de passe lui sera imposé dès sa prochaine connexion.
+            {pending && " Son lien d'invitation ne fonctionnera plus."}
           </span>
+        </label>
+        <label className="field field-inline">
+          <input
+            type="checkbox"
+            className="checkbox"
+            checked={visible}
+            onChange={(e) => setVisible(e.target.checked)}
+          />
+          Afficher le mot de passe
         </label>
         <div className="form-actions">
           <button type="button" className="btn-secondary" onClick={onClose}>

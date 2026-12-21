@@ -755,7 +755,7 @@ Aucune colonne `uuid` / `syncedAt` : propre à chaque appareil. Une nouvelle ins
 ### Décisions prises (14/11) — appliquées dans MCD.dbs
 - **`Storage` : `UNIQUE(companyId, code)`** → index `unq_Storage_code` ajouté.
 - **`Storage.address`** : reste `NOT NULL` (confirmé).
-- **`user`** : l'authentification et les infos utilisateur (nom, login, rôle, mot de passe) seront gérées par **Django DRF** ; la table `user` du MCD reste un simple point d'ancrage (`userID` + colonnes de sync).
+- **`user`** : l'authentification et les infos utilisateur (nom, login, rôle, mot de passe) seront gérées par **Django DRF** ; la table `user` du MCD reste un simple point d'ancrage (`userID` + colonnes de sync). Fiche utilisateur côté Django : prénom, nom, email (= identifiant) sur `auth.User` ; téléphone, fonction (libellé libre, distinct du rôle), note interne sur `Account`. *(21/12)*
 - **Unité de mesure** : colonne `Product.unit` `varchar(20) NOT NULL DEFAULT 'PIECE'` (`'PIECE'` | `'KG'` | `'M'` | `'L'`…), **texte libre** (pas de table `Unit`).
 - **Quantités décimales** : `Stock.quantity` et `StockMovement.quantity` passés de `integer` à `double`.
 - **Achats** : `Supplier`, `Purchase`, `PurchaseLine` ajoutés (voir §6bis). Achat par l'agent d'appro chez un fournisseur externe, étiquetage avant livraison, pas de livraison partielle.
@@ -1099,8 +1099,8 @@ Toutes les routes sont préfixées par `/api/v1` et protégées par un jeton JWT
 | Méthode | Route | Rôle | Accès | Règles |
 |---|---|---|---|---|
 | GET, PUT | `/company` | Lire / modifier la société courante | PRO | |
-| GET, POST | `/users` | Lister / **inviter** un utilisateur `{email, roleIds[]}` : email d'activation envoyé | `user.manage` | |
-| GET, PATCH, DELETE | `/users/{id}` | Lire / modifier `{isActive, password}` / désactiver ; un mot de passe posé par l'administrateur devra être changé | `user.manage` | RG-X2 |
+| GET, POST | `/users` | Lister / **créer** un utilisateur `{email, firstName, lastName, phone, jobTitle, note, roleIds[], password?}` : sans `password`, email d'activation envoyé ; avec `password`, mot de passe provisoire à changer à la 1re connexion (aucun email) | `user.manage` | |
+| GET, PATCH, DELETE | `/users/{id}` | Lire / modifier la fiche `{firstName, lastName, phone, jobTitle, note, email}` et `{isActive, password}` / désactiver ; changer l'email change l'identifiant ; un mot de passe posé par l'administrateur devra être changé ; requête refusée = rien d'enregistré | `user.manage` | RG-X2 |
 | POST | `/users/{id}/invite` | Renvoyer l'invitation (les liens précédents ne valent plus) | `user.manage` | |
 | PUT | `/users/{id}/places` | Remplacer les lieux affectés | `user.manage` | RG-X6 |
 | POST | `/users/{id}/roles` | Attribuer un rôle `{roleId}` (pas d'escalade) | `user.manage` | RG-X6 |

@@ -332,6 +332,16 @@ l'administrateur doit être changé à la connexion suivante.
 - [x] Tests : serveur **291** (+4), web **70** (+3)
 - [ ] **Mobile** : rejouer RG-P9 en Kotlin (invariant n°1)
 
+## ✅ Fiche utilisateur complète, création avec mot de passe provisoire (21/12)
+
+- [x] `Account` : téléphone, fonction, note interne (migration `accounts.0003`) ; prénom / nom sur `auth.User`
+- [x] `POST /users` : fiche complète + `password` facultatif (mot de passe provisoire, changement imposé, aucun email) ;
+  sans `password`, invitation par email comme avant
+- [x] `PATCH /users/{id}` : modification de la fiche et de l'email (= identifiant) ; tous les contrôles avant écriture
+  (une requête refusée ne modifie rien)
+- [x] Web (Administration → Utilisateurs) : « Nouvel utilisateur » (sections Identité / Contact et connexion / Accès /
+  Note interne, choix invitation ou mot de passe provisoire), action « Modifier », colonnes Nom, Identifiant, Téléphone
+
 ## 🚧 Sprints suivants
 
 - [ ] App mobile (Kotlin/Compose/Room) rejouant les vecteurs partagés · Backoffice web (React/TS)

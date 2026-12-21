@@ -22,6 +22,16 @@ export interface AppUser {
   /** Identifiant de connexion (= email pour les comptes invités). */
   username: string;
   email: string;
+  /** Fiche utilisateur (gérée côté Django). */
+  firstName: string;
+  lastName: string;
+  /** « Prénom Nom », vide si aucun des deux n'est renseigné. */
+  fullName: string;
+  phone: string;
+  /** Fonction / poste : libellé libre, distinct du rôle qui donne les droits. */
+  jobTitle: string;
+  /** Note interne, visible des seuls administrateurs. */
+  note: string;
   uuid: string;
   isActive: boolean;
   status: UserStatus;
@@ -33,6 +43,15 @@ export interface AppUser {
   /** Lieux affectés (RG-X6). */
   storeIds: number[];
   storageIds: number[];
+}
+
+/** Champs de fiche modifiables (création et modification). */
+export interface UserProfileInput {
+  firstName: string;
+  lastName: string;
+  phone: string;
+  jobTitle: string;
+  note: string;
 }
 
 export const STATUS_LABEL: Record<UserStatus, string> = {
@@ -137,12 +156,15 @@ export const admin = {
   },
   users: {
     list: () => api.get<{ users: AppUser[] }>("/users"),
-    /** Invitation : le serveur envoie un email d'activation à l'adresse saisie. */
-    create: (body: { email: string; roleIds: number[] }) =>
+    /** Création : sans `password`, le serveur envoie un email d'activation ; avec `password`,
+     *  mot de passe provisoire à changer à la première connexion (aucun email). */
+    create: (body: UserProfileInput & { email: string; roleIds: number[]; password?: string }) =>
       api.post<AppUser & { inviteSent: boolean }>("/users", body),
     invite: (id: number) => api.post<AppUser & { inviteSent: boolean }>(`/users/${id}/invite`, {}),
-    update: (id: number, body: { isActive?: boolean; password?: string }) =>
-      api.patch<AppUser>(`/users/${id}`, body),
+    update: (
+      id: number,
+      body: Partial<UserProfileInput> & { email?: string; isActive?: boolean; password?: string },
+    ) => api.patch<AppUser>(`/users/${id}`, body),
     addRole: (id: number, roleId: number) => api.post<AppUser>(`/users/${id}/roles`, { roleId }),
     removeRole: (id: number, roleId: number) => api.del<AppUser>(`/users/${id}/roles/${roleId}`),
     /** Remplace l'ensemble des lieux affectés (retraits logiques côté serveur). */

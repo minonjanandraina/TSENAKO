@@ -20,6 +20,12 @@ class Account(models.Model):
     # Posé quand l'administrateur réinitialise le mot de passe : tant qu'il est vrai, seules
     # les routes /auth/me, /auth/me/password et /auth/logout répondent.
     must_change_password = models.BooleanField(default=False)
+    # Fiche utilisateur (gérée côté Django, comme le nom et l'email de ``auth.User``) :
+    # téléphone, fonction (libellé libre, distinct du rôle qui donne les droits), note interne
+    # visible des seuls administrateurs.
+    phone = models.CharField(max_length=30, blank=True, default="")
+    job_title = models.CharField(max_length=100, blank=True, default="")
+    note = models.TextField(blank=True, default="")
 
     class Meta:
         db_table = "account"

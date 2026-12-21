@@ -62,6 +62,12 @@ const user = (id: number, username: string, roleCodes: string[], extra: Partial<
   id,
   username,
   email: username.includes("@") ? username : "",
+  firstName: "",
+  lastName: "",
+  fullName: "",
+  phone: "",
+  jobTitle: "",
+  note: "",
   uuid: `u-${id}`,
   isActive: true,
   status: "ACTIVE" as AppUser["status"],
@@ -121,9 +127,11 @@ describe("AdminPage — utilisateurs (§13.3, RG-X2)", () => {
     ).toBeNull();
     expect(screen.getAllByRole("button", { name: "Désactiver" })).toHaveLength(1);
 
-    // Invitation : refus côté client sans rôle, puis envoi (email + ids de rôle).
-    await userEvent.click(screen.getByRole("button", { name: "Inviter un utilisateur" }));
+    // Invitation : refus côté client sans rôle, puis envoi (fiche + email + ids de rôle).
+    await userEvent.click(screen.getByRole("button", { name: "Nouvel utilisateur" }));
     const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText(/Prénom/), "Rasoa");
+    await userEvent.type(within(dialog).getByLabelText(/^Nom/), "Rakoto");
     await userEvent.type(within(dialog).getByLabelText(/Adresse email/), "caisse1@example.com");
     await userEvent.click(within(dialog).getByRole("button", { name: "Envoyer l'invitation" }));
     expect(await within(dialog).findByText("Choisissez au moins un rôle.")).toBeInTheDocument();
@@ -132,7 +140,15 @@ describe("AdminPage — utilisateurs (§13.3, RG-X2)", () => {
     expect(
       await screen.findByText("Invitation envoyée à caisse1@example.com."),
     ).toBeInTheDocument();
-    expect(created).toEqual({ email: "caisse1@example.com", roleIds: [3] });
+    expect(created).toEqual({
+      email: "caisse1@example.com",
+      roleIds: [3],
+      firstName: "Rasoa",
+      lastName: "Rakoto",
+      phone: "",
+      jobTitle: "",
+      note: "",
+    });
 
     // Compte en attente : statut et renvoi de l'invitation.
     const pending = (await screen.findByText("caisse1@example.com")).closest("tr") as HTMLElement;
@@ -456,5 +472,107 @@ describe("AdminPage — société", () => {
     expect(await screen.findByText("Société enregistrée.")).toBeInTheDocument();
     expect(put).toMatchObject({ name: "Épicerie Rova", address: "Tana", nif: "N", stat: "S" });
     await expect.poll(() => useSession.getState().context?.company.name).toBe("Épicerie Rova");
+  });
+});
+
+describe("AdminPage — fiche utilisateur", () => {
+  it("crée avec un mot de passe provisoire (sans email) puis modifie la fiche", async () => {
+    let users = [user(1, "owner", ["OWNER"])];
+    let created: Record<string, unknown> | undefined;
+    let patched: Record<string, unknown> | undefined;
+    server.use(
+      http.get("*/api/v1/users", () => HttpResponse.json({ users })),
+      http.get("*/api/v1/roles", () => HttpResponse.json({ results: ROLES })),
+      http.post("*/api/v1/users", async ({ request }) => {
+        created = (await request.json()) as Record<string, unknown>;
+        const u = user(5, "hery@example.com", ["SELLER"], {
+          firstName: "Hery",
+          lastName: "Andria",
+          fullName: "Hery Andria",
+          phone: "034 00 000 00",
+          jobTitle: "Vendeur",
+          mustChangePassword: true,
+        });
+        users = [...users, u];
+        return HttpResponse.json({ ...u, inviteSent: false }, { status: 201 });
+      }),
+      http.patch("*/api/v1/users/5", async ({ request }) => {
+        patched = (await request.json()) as Record<string, unknown>;
+        users = users.map((u) => (u.id === 5 ? { ...u, ...patched, fullName: "Hery Andria" } : u));
+        return HttpResponse.json(users[1]);
+      }),
+    );
+    renderAt("/admin?tab=users");
+    await screen.findByText("owner");
+
+    await userEvent.click(screen.getByRole("button", { name: "Nouvel utilisateur" }));
+    const dialog = await screen.findByRole("dialog");
+    // Sections de la fiche.
+    for (const title of ["Identité", "Contact et connexion", "Accès", "Note interne"])
+      expect(within(dialog).getByRole("group", { name: title })).toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText(/Prénom/), "Hery");
+    await userEvent.type(within(dialog).getByLabelText(/^Nom/), "Andria");
+    await userEvent.type(within(dialog).getByLabelText(/Adresse email/), "hery@example.com");
+    await userEvent.type(within(dialog).getByLabelText("Téléphone"), "034 00 000 00");
+    await userEvent.type(within(dialog).getByLabelText(/Fonction/), "Vendeur");
+    await userEvent.click(within(dialog).getByLabelText("Vendeur"));
+    await userEvent.click(within(dialog).getByLabelText("Définir un mot de passe provisoire"));
+    await userEvent.type(within(dialog).getByLabelText(/Mot de passe provisoire/), "court");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Créer l'utilisateur" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Mot de passe provisoire : 8 caractères minimum.",
+    );
+    await userEvent.type(within(dialog).getByLabelText(/Mot de passe provisoire/), "-ok-123");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Créer l'utilisateur" }));
+    expect(
+      (await screen.findAllByText(/Donnez-lui son mot de passe provisoire/)).length,
+    ).toBeGreaterThan(0);
+    expect(created).toMatchObject({
+      email: "hery@example.com",
+      firstName: "Hery",
+      lastName: "Andria",
+      phone: "034 00 000 00",
+      jobTitle: "Vendeur",
+      roleIds: [4],
+      password: "court-ok-123",
+    });
+
+    // La liste montre nom, téléphone et fonction ; « Modifier » ouvre la fiche pré-remplie.
+    const row = (await screen.findByText("Hery Andria")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("034 00 000 00")).toBeInTheDocument();
+    await userEvent.click(within(row).getByRole("button", { name: "Modifier" }));
+    const edit = await screen.findByRole("dialog", { name: /Modifier Hery Andria/ });
+    expect(within(edit).queryByRole("group", { name: "Accès" })).toBeNull();
+    const phone = within(edit).getByLabelText("Téléphone");
+    expect(phone).toHaveValue("034 00 000 00");
+    await userEvent.clear(phone);
+    await userEvent.type(phone, "032 11 111 11");
+    await userEvent.click(within(edit).getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByText("Fiche utilisateur enregistrée.")).toBeInTheDocument();
+    // Email inchangé : non envoyé.
+    expect(patched).toEqual({
+      firstName: "Hery",
+      lastName: "Andria",
+      phone: "032 11 111 11",
+      jobTitle: "Vendeur",
+      note: "",
+    });
+
+    // Mise à jour manuelle du mot de passe : saisie masquée par défaut, affichable.
+    const row2 = (await screen.findByText("Hery Andria")).closest("tr") as HTMLElement;
+    await userEvent.click(within(row2).getByRole("button", { name: "Modifier le mot de passe" }));
+    const pwd = await screen.findByRole("dialog", {
+      name: /Modifier le mot de passe de Hery Andria/,
+    });
+    const input = within(pwd).getByLabelText(/^Mot de passe provisoire/);
+    expect(input).toHaveAttribute("type", "password");
+    await userEvent.click(within(pwd).getByLabelText("Afficher le mot de passe"));
+    expect(input).toHaveAttribute("type", "text");
+    await userEvent.type(input, "nouveau-123");
+    await userEvent.click(within(pwd).getByRole("button", { name: "Enregistrer" }));
+    expect(
+      await screen.findByText(/devra le changer à sa prochaine connexion/),
+    ).toBeInTheDocument();
+    expect(patched).toEqual({ password: "nouveau-123" });
   });
 });
