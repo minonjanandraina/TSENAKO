@@ -8,8 +8,10 @@ import { MoneyDisplay } from "@/components/MoneyDisplay";
 import { useList } from "@/lib/hooks";
 import { estimateLine, parseAriary } from "@/lib/money";
 import { type CreateSaleInput, type Sale, type SaleType, type UpdateSaleInput, pos } from "@/lib/pos";
-import { customers, productParameters, products } from "@/lib/resources";
+import { customers, productParameters, products, stores } from "@/lib/resources";
 import { useToast } from "@/lib/toast";
+import { ProductCatalog } from "@/pages/stock/ProductCatalog";
+import { useStockMap } from "@/pages/stock/stockInput";
 
 interface CartLine {
   productId: number;
@@ -42,7 +44,17 @@ export function NewSalePage() {
   const paramList = useList(productParameters, { page: 1 });
   const customerList = useList(customers, { page: 1 });
 
-  const [search, setSearch] = useState("");
+  // Stock disponible au magasin : dépôt par défaut du point de vente, celui que la livraison
+  // débite. Indication seulement — le serveur refait le contrôle à la livraison (RG-S3).
+  const saleStoreId = existing.data?.store ?? storeId;
+  const storeQuery = useQuery({
+    queryKey: [stores.path, saleStoreId],
+    queryFn: () => stores.get(saleStoreId as number),
+    enabled: saleStoreId !== null,
+  });
+  const storeStock = useStockMap(storeQuery.data?.defaultStorage);
+  const available = (pid: number) => storeStock.map.get(pid) ?? 0;
+
   const [cart, setCart] = useState<CartLine[]>([]);
   const [saleType, setSaleType] = useState<SaleType>("retail");
   const [customerId, setCustomerId] = useState<number | "">("");
@@ -68,8 +80,9 @@ export function NewSalePage() {
     setPrefilled(true);
   }, [existing.data, prefilled]);
 
+  const productOf = (pid: number) => productList.data?.results.find((p) => p.id === pid);
   const productName = (pid: number, fallback: string) =>
-    productList.data?.results.find((p) => p.id === pid)?.name ?? (fallback || `#${pid}`);
+    productOf(pid)?.name ?? (fallback || `#${pid}`);
 
   // Carte de prix (estimation d'affichage) : retail → retailSalesAmount, wholesale → wholesalePrice.
   const priceMap = useMemo(() => {
@@ -87,10 +100,6 @@ export function NewSalePage() {
     if (!row) return 0;
     return saleType === "wholesale" ? (row.wholesale ?? 0) : row.retail;
   }
-
-  const filtered = (productList.data?.results ?? []).filter((p) =>
-    search.trim() ? `${p.name} ${p.code}`.toLowerCase().includes(search.trim().toLowerCase()) : true,
-  );
 
   function addProduct(productId: number, name: string) {
     setCart((c) =>
@@ -185,28 +194,22 @@ export function NewSalePage() {
       <ErrorBanner error={saveMut.error} />
 
       <div className="pos-grid">
-        {/* Catalogue */}
-        <div className="pos-catalog">
-          <input
-            className="search"
-            type="search"
-            placeholder="Rechercher un produit…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <div className="pos-products">
-            {productList.isLoading && <p>Chargement…</p>}
-            {filtered.map((p) => (
-              <button key={p.id} className="pos-product" onClick={() => addProduct(p.id, p.name)}>
-                <span className="pos-product-name">{p.name}</span>
-                <span className="muted">
-                  {p.code} · <MoneyDisplay amount={unitPrice(p.id)} />
+        {/* Catalogue : recherche nom/code, filtre catégorie, code sur chaque tuile. */}
+        <ProductCatalog
+          onPick={addProduct}
+          hint={(pid) => (
+            <>
+              <MoneyDisplay amount={unitPrice(pid)} />
+              {storeStock.isFetched && (
+                <span className={available(pid) > 0 ? undefined : "field-error"}>
+                  {" "}
+                  · stock : {available(pid)}
                 </span>
-              </button>
-            ))}
-            {!productList.isLoading && filtered.length === 0 && <p className="muted">Aucun produit.</p>}
-          </div>
-        </div>
+              )}
+            </>
+          )}
+          selected={(pid) => cart.some((l) => l.productId === pid)}
+        />
 
         {/* Panier */}
         <div className="pos-cart">
@@ -214,7 +217,23 @@ export function NewSalePage() {
           {cart.length === 0 && <p className="muted">Panier vide.</p>}
           {cart.map((l) => (
             <div key={l.productId} className="cart-line">
-              <div className="cart-line-name">{productName(l.productId, l.name)}</div>
+              <div className="cart-line-name">
+                {productOf(l.productId)?.code && (
+                  <span className="cart-line-code">{productOf(l.productId)?.code}</span>
+                )}
+                {productName(l.productId, l.name)}
+                {storeStock.isFetched && (
+                  <span
+                    className={
+                      l.quantity > available(l.productId) ? "field-help field-error" : "field-help"
+                    }
+                  >
+                    {" "}
+                    · stock magasin : {available(l.productId)}
+                    {l.quantity > available(l.productId) && " — insuffisant pour livrer"}
+                  </span>
+                )}
+              </div>
               <label className="cart-field">
                 Qté
                 <input

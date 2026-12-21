@@ -109,6 +109,15 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .pos-product { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; background: #f7f8fa; color: #1a1a1a; border: 1px solid #e3e5e8; }
 .pos-product:hover { border-color: #0f3d3e; }
 .pos-product-name { font-weight: 600; }
+/* Code produit : en tête de tuile (catalogue) et devant le nom (panier / lignes). */
+.pos-product-code, .cart-line-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.75rem; color: #0f3d3e; background: #e8f1f1; border-radius: 4px; padding: 1px 5px; }
+.cart-line-code { margin-right: 6px; }
+/* Filtre catégorie en boutons : une rangée par niveau (racines, puis sous-catégories). */
+.category-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.category-chips.sub { margin-left: 10px; padding-left: 10px; border-left: 2px solid #d5e0e0; }
+.cat-chip { min-height: 32px; padding: 4px 12px; border-radius: 999px; border: 1px solid #d5e0e0; background: #f3f6f6; color: #0f3d3e; font-size: 0.85rem; font-weight: 500; cursor: pointer; }
+.cat-chip:hover { border-color: #0f3d3e; }
+.cat-chip.active { background: #0f3d3e; border-color: #0f3d3e; color: #fff; }
 .pos-cart h2 { margin: 0 0 10px; font-size: 1.1rem; }
 .cart-line { display: grid; grid-template-columns: 1fr 64px 80px auto 24px; gap: 6px; align-items: end; padding: 6px 0; border-bottom: 1px solid #eef0f2; }
 .cart-line-name { font-size: 0.9rem; align-self: center; }

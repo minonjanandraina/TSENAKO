@@ -59,6 +59,31 @@ function page<T>(results: T[]) {
   return { count: results.length, next: null, previous: null, results };
 }
 
+/** Magasin du PDV 1 (dépôt de vente 5) et son stock, lu par l'écran de saisie de vente. */
+function storeStockHandlers(rows: { productId: number; quantity: number }[] = []) {
+  return [
+    http.get("*/api/v1/stores/1", () =>
+      HttpResponse.json({
+        id: 1,
+        uuid: "s-1",
+        name: "PDV 1",
+        code: "P1",
+        address: "",
+        defaultStorage: 5,
+        company: 1,
+      }),
+    ),
+    http.get("*/api/v1/stocks", ({ request }) =>
+      HttpResponse.json({
+        results:
+          new URL(request.url).searchParams.get("storageId") === "5"
+            ? rows.map((r) => ({ storageId: 5, avgCost: 0, ...r }))
+            : [],
+      }),
+    ),
+  ];
+}
+
 beforeEach(() => {
   useSession.getState().setTokens("access-123", "refresh-123");
   useSession.getState().setContext(OWNER);
@@ -183,6 +208,7 @@ describe("Parcours vente (§13.6) : liste → détail → encaisser → livrer �
       http.get("*/api/v1/product-parameters", () => HttpResponse.json(page([]))),
       http.get("*/api/v1/customers", () => HttpResponse.json(page([]))),
       http.get("*/api/v1/sale-returns", () => HttpResponse.json(page([]))),
+      ...storeStockHandlers([{ productId: 1, quantity: 10 }]),
       http.get("*/api/v1/sales/3", () => HttpResponse.json(sale)),
       http.put("*/api/v1/sales/3", async ({ request }) => {
         putBody = (await request.json()) as typeof putBody;
@@ -222,5 +248,69 @@ describe("Parcours vente (§13.6) : liste → détail → encaisser → livrer �
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/Retour — V-000004/)).toBeInTheDocument();
     expect(within(dialog).getByLabelText(/Quantité à retourner/)).toBeInTheDocument();
+  });
+});
+
+describe("Nouvelle vente — catalogue", () => {
+  it("affiche les codes produit, filtre par catégorie (sous-catégories comprises) et montre le code dans le panier", async () => {
+    const CIMENT = { ...RIZ, id: 2, uuid: "p2", name: "Ciment", code: "C9", productType: 3 };
+    const HUILE = { ...RIZ, id: 4, uuid: "p4", name: "Huile", code: "H2", productType: 2 };
+    server.use(
+      http.get("*/api/v1/products", () => HttpResponse.json(page([RIZ, CIMENT, HUILE]))),
+      http.get("*/api/v1/product-types", () =>
+        HttpResponse.json(
+          page([
+            { id: 1, name: "Alimentaire", code: "ALI", parent: null, insertDate: null },
+            { id: 2, name: "Épicerie", code: "EPI", parent: 1, insertDate: null },
+            { id: 3, name: "Bâtiment", code: "BAT", parent: null, insertDate: null },
+          ]),
+        ),
+      ),
+      http.get("*/api/v1/product-parameters", () => HttpResponse.json(page([]))),
+      http.get("*/api/v1/customers", () => HttpResponse.json(page([]))),
+      // Stock du magasin : Riz 12, Huile 1, Ciment absent (0).
+      ...storeStockHandlers([
+        { productId: 1, quantity: 12 },
+        { productId: 4, quantity: 1 },
+      ]),
+    );
+    renderRoutes("/sales/new");
+
+    // Stock disponible au magasin sur chaque tuile (dépôt par défaut du point de vente).
+    expect(await screen.findByRole("button", { name: /Riz.*stock : 12/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Ciment.*stock : 0/ })).toBeInTheDocument();
+
+    // Code produit sur chaque tuile.
+    const riz = await screen.findByRole("button", { name: /R1.*Riz/ });
+    expect(within(riz).getByText("R1")).toBeInTheDocument();
+
+    // Catégories en boutons : « Alimentaire » → Riz (catégorie 1) et Huile (sous-catégorie 2),
+    // pas Ciment ; la rangée des sous-catégories apparaît sous la catégorie choisie.
+    const alim = await screen.findByRole("button", { name: "Alimentaire" });
+    expect(screen.queryByRole("group", { name: "Sous-catégories" })).toBeNull();
+    await userEvent.click(alim);
+    expect(alim).toHaveAttribute("aria-pressed", "true");
+    const subs = screen.getByRole("group", { name: "Sous-catégories" });
+    expect(within(subs).getByRole("button", { name: "Épicerie" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Riz/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Huile/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ciment/ })).toBeNull();
+
+    // Le produit choisi apparaît dans le panier avec son code.
+    await userEvent.click(screen.getByRole("button", { name: /Huile/ }));
+    const cartTitle = screen.getByRole("heading", { name: "Panier" });
+    const cart = cartTitle.parentElement as HTMLElement;
+    expect(within(cart).getByText("H2")).toBeInTheDocument();
+    expect(within(cart).getByText("Huile")).toBeInTheDocument();
+    expect(within(cart).getByText(/stock magasin : 1/)).toBeInTheDocument();
+    // Quantité au-delà du stock : avertissement (le serveur tranche à la livraison).
+    await userEvent.click(screen.getByRole("button", { name: /Huile/ }));
+    expect(within(cart).getByText(/insuffisant pour livrer/)).toBeInTheDocument();
+
+    // Sous-catégorie « Épicerie » : seulement Huile ; « Toutes » remet tout.
+    await userEvent.click(within(subs).getByRole("button", { name: "Épicerie" }));
+    expect(screen.queryByRole("button", { name: /R1.*Riz/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Toutes" }));
+    expect(screen.getByRole("button", { name: /C9.*Ciment/ })).toBeInTheDocument();
   });
 });

@@ -25,6 +25,10 @@ export const handlers = [
       settings: {},
     }),
   ),
+  // Catégories (filtre du catalogue produit) : vide par défaut.
+  http.get("*/api/v1/product-types", () =>
+    HttpResponse.json({ count: 0, next: null, previous: null, results: [] }),
+  ),
 ];
 
 export const server = setupServer(...handlers);
