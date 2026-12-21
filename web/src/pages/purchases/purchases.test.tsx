@@ -42,7 +42,14 @@ function page<T>(results: T[]) {
 
 const SUPPLIERS = page([{ id: 2, uuid: "su2", name: "Grossiste A", phone: null, address: null, isActive: true, company: 1 }]);
 const STORAGES = page([{ id: 1, uuid: "st1", name: "Dépôt central", code: "D1", address: "x", level: 1, parent: null, company: 1, insertDate: null }]);
-const PRODUCTS = page([{ id: 1, uuid: "p1", name: "Ciment", code: "C1", unit: "PIECE", barcode: null, photo: null, minStock: null, productType: 1, company: 1, insertDate: "2026-01-01" }]);
+const PRODUCTS = page([
+  { id: 1, uuid: "p1", name: "Ciment", code: "C1", unit: "PIECE", barcode: null, photo: null, minStock: null, productType: 1, company: 1, insertDate: "2026-01-01" },
+  { id: 2, uuid: "p2", name: "Fer", code: "F1", unit: "PIECE", barcode: null, photo: null, minStock: null, productType: 1, company: 1, insertDate: "2026-01-01" },
+]);
+/** Paramétrage prix : Ciment a un prix d'achat de référence (fractionnaire), Fer n'en a pas. */
+const PRICES = page([
+  { id: 1, uuid: "pp1", product: 1, initPrice: 10000 / 12, retailSalesAmount: 1200, retailPriceMax: 1500, wholesalePrice: null, dateValidFrom: "2026-01-01", dateValidTo: null, isActive: true, insertDate: "2026-01-01" },
+]);
 
 beforeEach(() => {
   useSession.getState().setTokens("access-123", "refresh-123");
@@ -68,7 +75,7 @@ const DELIVERED = {
 };
 
 describe("Achats — cycle (§13.8)", () => {
-  it("saisit un achat depuis le catalogue (prix pré-rempli au CMUP) puis ouvre le détail", async () => {
+  it("saisit un achat depuis le catalogue (prix pré-rempli : référence produit, sinon CMUP) puis ouvre le détail", async () => {
     let body: { supplierId: number; storageId: number; lines: unknown[] } | undefined;
     const draft = { ...DELIVERED, id: 10, reference: null, status: "DRAFT", orderDate: null, deliveredDate: null };
     server.use(
@@ -76,8 +83,12 @@ describe("Achats — cycle (§13.8)", () => {
       http.get("*/api/v1/suppliers", () => HttpResponse.json(SUPPLIERS)),
       http.get("*/api/v1/storages", () => HttpResponse.json(STORAGES)),
       http.get("*/api/v1/products", () => HttpResponse.json(PRODUCTS)),
+      http.get("*/api/v1/product-parameters", () => HttpResponse.json(PRICES)),
       http.get("*/api/v1/stocks", () =>
-        HttpResponse.json({ results: [{ storageId: 1, productId: 1, quantity: 5, avgCost: 650.4 }] }),
+        HttpResponse.json({ results: [
+          { storageId: 1, productId: 1, quantity: 5, avgCost: 650.4 },
+          { storageId: 1, productId: 2, quantity: 3, avgCost: 2499.5 },
+        ] }),
       ),
       http.post("*/api/v1/purchases", async ({ request }) => {
         body = (await request.json()) as typeof body;
@@ -92,15 +103,27 @@ describe("Achats — cycle (§13.8)", () => {
     await userEvent.selectOptions(screen.getByLabelText(/Dépôt destinataire/), "1");
     const tile = await screen.findByRole("button", { name: /Ciment.*stock : 5/ });
     await userEvent.click(tile);
-    expect(screen.getByLabelText("Prix unitaire — Ciment")).toHaveValue("650");
+    // Prix d'achat de référence du paramétrage produit (10 000 Ar / 12), pas le CMUP du dépôt.
+    expect(screen.getByLabelText("Prix unitaire — Ciment")).toHaveValue("833,33");
+    expect(screen.getByText(/· prix d'achat de référence/)).toBeInTheDocument();
+    // Fer n'a pas de prix de référence : repli sur le CMUP du dépôt.
+    await userEvent.click(screen.getByRole("button", { name: /Fer.*stock : 3/ }));
+    expect(screen.getByLabelText("Prix unitaire — Fer")).toHaveValue("2499,5");
     await userEvent.click(tile); // second clic : +1
     const price = screen.getByLabelText("Prix unitaire — Ciment");
     await userEvent.clear(price);
-    await userEvent.type(price, "700");
+    await userEvent.type(price, "812,5"); // saisie décimale à la main
     await userEvent.click(screen.getByRole("button", { name: "Créer l'achat" }));
 
     expect(await screen.findByText("Achat créé (brouillon).")).toBeInTheDocument();
-    expect(body).toEqual({ supplierId: 2, storageId: 1, lines: [{ productId: 1, quantityOrdered: 2, unitPrice: 700 }] });
+    expect(body).toEqual({
+      supplierId: 2,
+      storageId: 1,
+      lines: [
+        { productId: 1, quantityOrdered: 2, unitPrice: 812.5 },
+        { productId: 2, quantityOrdered: 1, unitPrice: 2499.5 },
+      ],
+    });
     expect(await screen.findByRole("heading", { name: /Achat brouillon #10/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Passer à « Commandé »" })).toBeInTheDocument();
   });

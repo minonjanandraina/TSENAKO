@@ -351,6 +351,13 @@ l'administrateur doit être changé à la connexion suivante.
 - [x] Web (Administration → Utilisateurs) : « Nouvel utilisateur » (sections Identité / Contact et connexion / Accès /
   Note interne, choix invitation ou mot de passe provisoire), action « Modifier », colonnes Nom, Identifiant, Téléphone
 
+## ✅ Achat : prix pré-rempli depuis le paramétrage produit (21/12)
+
+- [x] Prix unitaire d'une ligne d'achat = **prix d'achat de référence** (`initPrice`) de la version de prix en vigueur
+  (RG-P6/P9) ; à défaut CMUP du dépôt ; toujours modifiable, origine affichée sous la ligne
+- [x] Saisie décimale du prix d'achat (double côté serveur, RG-M7) : `833,33` accepté ; prix courant partagé
+  avec l'écran Produits (`lib/prices.ts`)
+
 ## Décisions transverses (front)
 
 - **Le serveur tranche.** Le web reflète les droits et anticipe les règles, mais n'est jamais

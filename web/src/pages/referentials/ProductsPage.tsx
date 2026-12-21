@@ -10,6 +10,7 @@ import { MoneyDisplay } from "@/components/MoneyDisplay";
 import { ResourceManager } from "@/components/ResourceManager";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
+import { currentPriceOf } from "@/lib/prices";
 import { useList } from "@/lib/hooks";
 import {
   type PriceInput,
@@ -79,20 +80,6 @@ function toPrice(v: FormValues): PriceInput {
     retailPriceMax: Number(v.retailPriceMax),
     wholesalePrice: v.wholesalePrice === undefined ? null : Number(v.wholesalePrice),
   };
-}
-
-/** Version en vigueur aujourd'hui (RG-P6), à partir de la liste des versions. */
-function currentOf(rows: ProductParameters[], productId: number): ProductParameters | undefined {
-  const day = today();
-  return rows
-    .filter(
-      (p) =>
-        p.product === productId &&
-        p.isActive &&
-        (!p.dateValidFrom || p.dateValidFrom <= day) &&
-        (!p.dateValidTo || p.dateValidTo >= day),
-    )
-    .sort((a, b) => (b.dateValidFrom ?? "").localeCompare(a.dateValidFrom ?? "") || b.id - a.id)[0];
 }
 
 /** Produits (`/products`) : création avec prix obligatoires (+ photo si exigée), prix
@@ -166,7 +153,7 @@ export function ProductsPage() {
             header: "Prix détail",
             align: "right",
             render: (r) => {
-              const cur = currentOf(priceList.data?.results ?? [], r.id);
+              const cur = currentPriceOf(priceList.data?.results ?? [], r.id);
               return cur?.retailSalesAmount != null ? (
                 <MoneyDisplay amount={cur.retailSalesAmount} />
               ) : (
