@@ -20,8 +20,15 @@ a { color: inherit; }
 .login-card label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
 .login-card form { display: flex; flex-direction: column; gap: 12px; }
 .login-card h2 { margin: 0; font-size: 1.05rem; font-weight: 600; }
-.login-card.signup-card { width: 420px; max-width: calc(100vw - 32px); }
-.signup-card .signup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.login-card.signup-card { width: 600px; max-width: calc(100vw - 32px); padding: 36px 40px; gap: 16px; box-sizing: border-box; }
+.signup-card form { gap: 16px; }
+.signup-card .signup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.signup-card .signup-row > * { min-width: 0; }
+.signup-card input { padding: 10px 12px; font-size: 1rem; }
+@media (max-width: 520px) {
+  .login-card.signup-card { padding: 24px 20px; }
+  .signup-card .signup-row { grid-template-columns: 1fr; }
+}
 .login-alt { margin: 4px 0 0; font-size: 0.88rem; text-align: center; }
 .hp-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 input, button { padding: 9px 10px; border-radius: 6px; border: 1px solid #cfd3d8; font-size: 1rem; }
