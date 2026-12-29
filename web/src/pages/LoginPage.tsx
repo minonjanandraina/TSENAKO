@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { login } from "@/auth/api";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { APP_NAME, APP_TAGLINE } from "@/lib/brand";
 import { ApiError } from "@/lib/errors";
 
 export function LoginPage() {
@@ -38,9 +39,36 @@ export function LoginPage() {
   }
 
   return (
-    <div className="login">
+    <div className="login login-split">
+      <section className="login-intro" aria-labelledby="login-intro-title">
+        <h1 id="login-intro-title" className="login-brand">
+          {APP_NAME}
+        </h1>
+        <p className="login-tagline">{APP_TAGLINE}</p>
+        <p>
+          Ventes, stock, achats, caisse et comptabilité réunis au même endroit. Pensé pour les
+          boutiques, épiceries et grossistes de Madagascar — et entièrement gratuit.
+        </p>
+        <ul className="login-features">
+          <li>
+            <strong>Ventes et caisse</strong> : encaissement, crédits clients, clôture de caisse
+            sans écart.
+          </li>
+          <li>
+            <strong>Stock en temps réel</strong> dans chaque dépôt et point de vente, inventaires et
+            transferts.
+          </li>
+          <li>
+            <strong>Achats fournisseurs</strong> et coût moyen calculé automatiquement pour
+            connaître votre vraie marge.
+          </li>
+          <li>
+            <strong>Comptabilité PCG 2005</strong> tenue automatiquement à chaque opération.
+          </li>
+        </ul>
+      </section>
       <form onSubmit={onSubmit} className="login-card">
-        <h1></h1>
+        <h2>Connexion</h2>
         <ErrorBanner error={error} />
         <label>
           {t("login.username")}

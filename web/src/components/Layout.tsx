@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { logout } from "@/auth/api";
 import { useSession } from "@/auth/session";
+import { APP_NAME } from "@/lib/brand";
 
 import { NotificationBell } from "./NotificationBell";
 import { SidebarNav } from "./SidebarNav";
@@ -31,7 +32,7 @@ export function Layout() {
         Aller au contenu
       </a>
       <aside className="sidebar" id="menu-principal">
-        <div className="brand">Tsenako</div>
+        <div className="brand">{APP_NAME}</div>
         {!context?.mustChangePassword && <SidebarNav />}
       </aside>
       {menuOpen && (

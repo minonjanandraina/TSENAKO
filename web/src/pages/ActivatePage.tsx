@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import { activate, checkActivation } from "@/auth/api";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { APP_NAME } from "@/lib/brand";
 
 const MIN_PASSWORD = 8;
 
@@ -108,7 +109,7 @@ export function ActivatePage() {
   return (
     <div className="login">
       <div className="login-card">
-        <h1>Tsenako</h1>
+        <h1>{APP_NAME}</h1>
         <h2>Activer mon compte</h2>
         {body}
       </div>

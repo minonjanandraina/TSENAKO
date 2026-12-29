@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { signup, type SignupInput } from "@/auth/api";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { APP_NAME } from "@/lib/brand";
 
 const EMPTY: SignupInput = {
   companyName: "",
@@ -160,7 +161,7 @@ export function SignupPage() {
   return (
     <div className="login">
       <div className="login-card signup-card">
-        <h1>Tsenako</h1>
+        <h1>{APP_NAME}</h1>
         <h2>Créer un compte entreprise</h2>
         {body}
       </div>

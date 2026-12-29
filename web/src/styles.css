@@ -30,6 +30,22 @@ a { color: inherit; }
   .signup-card .signup-row { grid-template-columns: 1fr; }
 }
 .login-alt { margin: 4px 0 0; font-size: 0.88rem; text-align: center; }
+/* Connexion : présentation à gauche, formulaire à droite (empilés sur téléphone). */
+.login-split { grid-template-columns: minmax(0, 520px) 340px; justify-content: center; align-items: center; gap: 56px; padding: 32px; }
+.login-split .login-card { width: 100%; }
+.login-intro { color: #1a1a1a; line-height: 1.5; }
+.login-intro p { margin: 0 0 14px; color: #3a4448; }
+.login-brand { margin: 0 0 6px; font-size: 2.6rem; font-weight: 800; color: #0f3d3e; letter-spacing: -0.5px; }
+.login-tagline { font-size: 1.25rem; font-weight: 600; color: #0f3d3e !important; }
+.login-features { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.login-features li { position: relative; padding-left: 26px; color: #3a4448; }
+.login-features li::before { content: "✓"; position: absolute; left: 0; top: 0; color: #fff; background: #0f3d3e; border-radius: 50%; width: 18px; height: 18px; font-size: 0.7rem; display: grid; place-items: center; margin-top: 3px; }
+.login-features strong { color: #1a1a1a; }
+@media (max-width: 900px) {
+  .login-split { grid-template-columns: minmax(0, 420px); gap: 24px; padding: 24px 16px; }
+  .login-brand { font-size: 2rem; }
+  .login-features { display: none; }
+}
 .hp-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 input, button { padding: 9px 10px; border-radius: 6px; border: 1px solid #cfd3d8; font-size: 1rem; }
 button { background: #0f3d3e; color: #fff; border: none; cursor: pointer; }
