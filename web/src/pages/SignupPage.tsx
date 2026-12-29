@@ -2,8 +2,8 @@ import { type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { LEGAL_FORMS, signup, type SignupInput } from "@/auth/api";
+import { BrandLogo } from "@/components/BrandLogo";
 import { ErrorBanner } from "@/components/ErrorBanner";
-import { APP_NAME } from "@/lib/brand";
 
 type LegalStatus = "FORMAL" | "INFORMAL";
 
@@ -351,7 +351,9 @@ export function SignupPage() {
   return (
     <div className="login">
       <div className="login-card signup-card">
-        <h1>{APP_NAME}</h1>
+        <h1 className="card-brand">
+          <BrandLogo />
+        </h1>
         <h2>Créer un compte entreprise</h2>
         {body}
       </div>

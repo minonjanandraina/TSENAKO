@@ -3,8 +3,8 @@ import { type FormEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { activate, checkActivation } from "@/auth/api";
+import { BrandLogo } from "@/components/BrandLogo";
 import { ErrorBanner } from "@/components/ErrorBanner";
-import { APP_NAME } from "@/lib/brand";
 
 const MIN_PASSWORD = 8;
 
@@ -109,7 +109,9 @@ export function ActivatePage() {
   return (
     <div className="login">
       <div className="login-card">
-        <h1>{APP_NAME}</h1>
+        <h1 className="card-brand">
+          <BrandLogo />
+        </h1>
         <h2>Activer mon compte</h2>
         {body}
       </div>

@@ -3,8 +3,9 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { login } from "@/auth/api";
+import { BrandLogo } from "@/components/BrandLogo";
 import { ErrorBanner } from "@/components/ErrorBanner";
-import { APP_NAME, APP_TAGLINE } from "@/lib/brand";
+import { APP_TAGLINE } from "@/lib/brand";
 import { ApiError } from "@/lib/errors";
 
 export function LoginPage() {
@@ -42,7 +43,7 @@ export function LoginPage() {
     <div className="login login-split">
       <section className="login-intro" aria-labelledby="login-intro-title">
         <h1 id="login-intro-title" className="login-brand">
-          {APP_NAME}
+          <BrandLogo className="login-logo" />
         </h1>
         <p className="login-tagline">{APP_TAGLINE}</p>
         <p>

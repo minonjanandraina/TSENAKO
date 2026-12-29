@@ -5,7 +5,13 @@ a { color: inherit; }
 
 .layout { display: flex; min-height: 100vh; }
 .sidebar { width: 220px; background: #0f3d3e; color: #fff; padding: 16px; }
-.sidebar .brand { font-weight: 700; font-size: 1.2rem; margin-bottom: 16px; }
+.sidebar .brand { font-weight: 700; font-size: 1.2rem; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+.brand-badge { flex: none; width: 38px; height: 38px; border-radius: 10px; background: #fff; display: grid; place-items: center; }
+.brand-badge .brand-icon { width: 32px; height: 32px; }
+.brand-logo { display: block; height: auto; }
+.card-brand { margin: 0 auto 4px; }
+.card-brand .brand-logo { width: 170px; margin: 0 auto; }
+.login-logo { display: block; width: 260px; max-width: 100%; height: auto; }
 .sidebar nav { display: flex; flex-direction: column; gap: 4px; }
 .sidebar nav a { padding: 8px 10px; border-radius: 6px; text-decoration: none; }
 .sidebar nav a.active { background: rgba(255, 255, 255, 0.15); }
@@ -41,7 +47,7 @@ a { color: inherit; }
 .login-split .login-card { width: 100%; }
 .login-intro { color: #1a1a1a; line-height: 1.5; }
 .login-intro p { margin: 0 0 14px; color: #3a4448; }
-.login-brand { margin: 0 0 6px; font-size: 2.6rem; font-weight: 800; color: #0f3d3e; letter-spacing: -0.5px; }
+.login-brand { margin: 0 0 10px; }
 .login-tagline { font-size: 1.25rem; font-weight: 600; color: #0f3d3e !important; }
 .login-features { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .login-features li { position: relative; padding-left: 26px; color: #3a4448; }
@@ -49,7 +55,8 @@ a { color: inherit; }
 .login-features strong { color: #1a1a1a; }
 @media (max-width: 900px) {
   .login-split { grid-template-columns: minmax(0, 420px); gap: 24px; padding: 24px 16px; }
-  .login-brand { font-size: 2rem; }
+  .login-logo { width: 200px; margin: 0 auto; }
+  .login-intro { text-align: center; }
   .login-features { display: none; }
 }
 .hp-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }

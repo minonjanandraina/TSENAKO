@@ -5,6 +5,7 @@ import { logout } from "@/auth/api";
 import { useSession } from "@/auth/session";
 import { APP_NAME } from "@/lib/brand";
 
+import { BrandLogo } from "./BrandLogo";
 import { NotificationBell } from "./NotificationBell";
 import { SidebarNav } from "./SidebarNav";
 import { Toaster } from "./Toast";
@@ -32,7 +33,12 @@ export function Layout() {
         Aller au contenu
       </a>
       <aside className="sidebar" id="menu-principal">
-        <div className="brand">{APP_NAME}</div>
+        <div className="brand">
+          <span className="brand-badge">
+            <BrandLogo variant="icon" />
+          </span>
+          {APP_NAME}
+        </div>
         {!context?.mustChangePassword && <SidebarNav />}
       </aside>
       {menuOpen && (

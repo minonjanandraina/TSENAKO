@@ -2,8 +2,8 @@ import { type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { forgotPassword } from "@/auth/api";
+import { BrandLogo } from "@/components/BrandLogo";
 import { ErrorBanner } from "@/components/ErrorBanner";
-import { APP_NAME } from "@/lib/brand";
 
 /** Mot de passe oublié : demande d'un lien de réinitialisation par email (public). */
 export function ForgotPasswordPage() {
@@ -29,7 +29,9 @@ export function ForgotPasswordPage() {
   return (
     <div className="login">
       <div className="login-card">
-        <h1>{APP_NAME}</h1>
+        <h1 className="card-brand">
+          <BrandLogo />
+        </h1>
         <h2>Mot de passe oublié</h2>
         {sentTo ? (
           <>
