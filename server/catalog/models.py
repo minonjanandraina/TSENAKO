@@ -6,8 +6,10 @@ from core.models import SyncFull
 
 
 class ProductType(SyncFull):
-    """Catégorie hiérarchique (``parent`` auto-référent)."""
+    """Catégorie hiérarchique (``parent`` auto-référent), **propre à une société** : chaque
+    entreprise a sa liste (multi-sociétés, décidé le 29/12)."""
 
+    company = models.ForeignKey(Company, on_delete=models.PROTECT, related_name="product_types")
     name = models.CharField(max_length=100, null=True, blank=True)
     code = models.CharField(max_length=10, null=True, blank=True)
     insert_date = models.DateField(null=True, blank=True)

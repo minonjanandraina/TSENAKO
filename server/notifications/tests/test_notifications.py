@@ -27,7 +27,7 @@ def test_low_stock_is_deduped_while_unread(storage, product, user):
 
 def test_no_low_stock_without_threshold(storage, company, user):
     from catalog.models import Product, ProductType
-    ptype = ProductType.objects.create(name="X", code="X")
+    ptype = ProductType.objects.create(company=company, name="X", code="X")
     p = Product.objects.create(product_type=ptype, company=company, name="Sans seuil", code="P2",
                                insert_date=dt.date(2026, 1, 1), insert_by=user)  # min_stock None
     inv.opening(storage=storage, product=p, quantity=1, unit_cost=100, insert_by=user)

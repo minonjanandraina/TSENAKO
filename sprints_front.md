@@ -358,6 +358,12 @@ l'administrateur doit être changé à la connexion suivante.
 - [x] Saisie décimale du prix d'achat (double côté serveur, RG-M7) : `833,33` accepté ; prix courant partagé
   avec l'écran Produits (`lib/prices.ts`)
 
+## ✅ Inscription gratuite d'une entreprise (2026-12-29)
+
+- [x] Page publique `/signup` (entreprise, prénom, nom, email, téléphone, champ piège) → « vérifiez votre boîte
+  mail » ; cas email non parti (renvoyer le formulaire) ; lien « Créer un compte entreprise (gratuit) » sur la
+  connexion ; message 429 ; page d'activation : renvoi du lien par réinscription
+
 ## Décisions transverses (front)
 
 - **Le serveur tranche.** Le web reflète les droits et anticipe les règles, mais n'est jamais

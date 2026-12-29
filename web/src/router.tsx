@@ -10,6 +10,7 @@ import { DashboardPage } from "@/pages/DashboardPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+import { SignupPage } from "@/pages/SignupPage";
 import { ReportsPage } from "@/pages/reports/ReportsPage";
 import { NewReplenishmentPage } from "@/pages/stock/NewReplenishmentPage";
 import { NewStockCountPage } from "@/pages/stock/NewStockCountPage";
@@ -44,6 +45,8 @@ export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
   // Lien d'activation reçu par email (public).
   { path: "/activate", element: <ActivatePage /> },
+  // Inscription gratuite d'une entreprise (public, RG-X14).
+  { path: "/signup", element: <SignupPage /> },
   {
     element: <ProtectedRoute />,
     children: [

@@ -52,7 +52,8 @@ export function ActivatePage() {
       <>
         <p role="alert" className="error-banner">
           Ce lien d'activation est invalide, déjà utilisé ou expiré. Demandez à votre administrateur
-          de vous renvoyer une invitation.
+          de vous renvoyer une invitation, ou, si vous avez inscrit votre entreprise, refaites
+          l'inscription avec le même email pour recevoir un nouveau lien.
         </p>
         <Link to="/login">Aller à la connexion</Link>
       </>

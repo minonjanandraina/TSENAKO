@@ -41,22 +41,33 @@ def activation_link(auth_user) -> str:
     return f"{settings.WEB_BASE_URL}/activate?uid={uid}&token={token}"
 
 
-def send_invitation(account) -> bool:
-    """(Ré)envoie le lien d'activation ; invalide les liens précédents. Vrai si envoyé."""
+def send_invitation(account, *, signup: bool = False) -> bool:
+    """(Ré)envoie le lien d'activation ; invalide les liens précédents. Vrai si envoyé.
+
+    ``signup`` : message de bienvenue d'une inscription en libre-service (RG-X14) au lieu
+    de l'invitation par un administrateur."""
     auth_user = account.auth_user
     auth_user.set_unusable_password()  # nouveau sel → les anciens liens ne valent plus
     auth_user.save(update_fields=["password"])
     hours = settings.PASSWORD_RESET_TIMEOUT // 3600
+    site = settings.SITE_NAME
+    if signup:
+        subject = f"{site} — confirmez votre inscription"
+        intro = (f"Bienvenue sur {site} ! L'espace de {account.company.name} est prêt.\n"
+                 f"Pour confirmer votre adresse et choisir votre mot de passe, ouvrez ce lien "
+                 f"(valable {hours} h) :")
+    else:
+        subject = f"{site} — activez votre compte"
+        intro = (f"Un compte {site} a été créé pour vous chez {account.company.name}.\n"
+                 f"Pour l'activer et choisir votre mot de passe, ouvrez ce lien (valable {hours} h) :")
     body = (
-        f"Bonjour,\n\n"
-        f"Un compte Tsenako a été créé pour vous chez {account.company.name}.\n"
-        f"Pour l'activer et choisir votre mot de passe, ouvrez ce lien (valable {hours} h) :\n\n"
+        f"Bonjour,\n\n{intro}\n\n"
         f"{activation_link(auth_user)}\n\n"
         f"Votre identifiant de connexion est : {auth_user.username}\n\n"
         f"Si vous n'attendiez pas ce message, ignorez-le."
     )
     try:
-        send_mail("Tsenako — activez votre compte", body, None, [auth_user.email])
+        send_mail(subject, body, None, [auth_user.email])
     except Exception:  # SMTP indisponible : le compte existe, l'invitation pourra être renvoyée
         log.exception("échec d'envoi de l'invitation à %s", auth_user.email)
         return False

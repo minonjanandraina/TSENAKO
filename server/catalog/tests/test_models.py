@@ -18,7 +18,7 @@ def _company():
 
 
 def _product(company, code="P1", barcode=None):
-    ptype = ProductType.objects.create(name="Divers", code="DIV")
+    ptype = ProductType.objects.create(company=company, name="Divers", code="DIV")
     return Product.objects.create(
         product_type=ptype, company=company, name="Riz", code=code,
         insert_date=dt.date(2026, 1, 1), insert_by=User.objects.create(), barcode=barcode,

@@ -21,8 +21,8 @@ def company(user):
 
 
 @pytest.fixture
-def product_type(db):
-    return ProductType.objects.create(name="Divers", code="DIV")
+def product_type(company):
+    return ProductType.objects.create(company=company, name="Divers", code="DIV")
 
 
 @pytest.fixture

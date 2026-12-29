@@ -6,7 +6,8 @@
 - **Idempotence** : une création qui fournit un ``uuid`` déjà présent renvoie l'existant (200).
 - **Concurrence optimiste** : une mise à jour qui envoie ``updatedAt`` périmé est refusée (409).
 - **Suppression logique** : ``DELETE`` pose ``isDeleted=1`` (RG-X2) ; les listes l'excluent.
-- **Périmètre société** : les données sont filtrées par la société de l'utilisateur (RG-X6).
+- **Périmètre société** : les données sont filtrées par la société de l'utilisateur (RG-X6),
+  et une clé étrangère ne peut viser qu'une ligne de la même société (multi-sociétés).
 """
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ from rest_framework.response import Response
 
 from accounts import places
 from accounts.permissions import account_of, require
+from sync import tenancy
 
 _CAMEL_BOUNDARY = re.compile(r"_([a-z0-9])")
 _SNAKE_BOUNDARY = re.compile(r"([A-Z])")
@@ -96,6 +98,20 @@ class ReferentialViewSet(viewsets.ModelViewSet):
         self.check_object_permissions(self.request, obj)
         return obj
 
+    def get_serializer(self, *args, **kwargs):
+        """Les FK du sérialiseur ne proposent que les lignes de la société (une FK vers une
+        autre société répond « objet introuvable », sans révéler son existence)."""
+        serializer = super().get_serializer(*args, **kwargs)
+        account = account_of(self.request)
+        if account is None:
+            return serializer
+        fields = getattr(serializer, "fields", {})
+        for field in fields.values():
+            qs = getattr(field, "queryset", None)
+            if isinstance(field, serializers.RelatedField) and qs is not None and tenancy.known(qs.model):
+                field.queryset = tenancy.scope(qs, account.company)
+        return serializer
+
     # --- droits d'écriture ---------------------------------------------------
     def _check_write(self):
         require(account_of(self.request), self.write_privilege)
@@ -106,6 +122,11 @@ class ReferentialViewSet(viewsets.ModelViewSet):
         uuid = request.data.get("uuid")
         if uuid:
             existing = self.queryset.model.objects.filter(uuid=uuid).first()
+            owned = (self.queryset.filter(**{self.company_filter: self._company()})
+                     if self.company_filter else self.queryset)
+            if existing is not None and not owned.filter(pk=existing.pk).exists():
+                return Response({"code": "CONFLICT", "message": "uuid déjà utilisé"},
+                                status=status.HTTP_409_CONFLICT)
             if existing is not None:  # idempotence (§13.1)
                 return Response(self.get_serializer(existing).data, status=status.HTTP_200_OK)
         serializer = self.get_serializer(data=request.data)

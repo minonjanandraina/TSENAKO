@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { login } from "@/auth/api";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -40,7 +40,7 @@ export function LoginPage() {
   return (
     <div className="login">
       <form onSubmit={onSubmit} className="login-card">
-        <h1>Tsenako</h1>
+        <h1></h1>
         <ErrorBanner error={error} />
         <label>
           {t("login.username")}
@@ -53,6 +53,9 @@ export function LoginPage() {
         <button type="submit" disabled={busy || !username || !password}>
           {busy ? t("login.loading") : t("login.submit")}
         </button>
+        <p className="login-alt">
+          Nouveau ? <Link to="/signup">Créer un compte entreprise (gratuit)</Link>
+        </p>
       </form>
     </div>
   );

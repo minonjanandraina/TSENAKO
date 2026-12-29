@@ -15,6 +15,9 @@ la vérité sur les PK et renvoie la table ``uuid → id``.
 **Pull (serveur → appareil)**, incrémental (RG-X12) : ``light`` → ``id > sinceId`` ; ``full`` /
 ``document`` → ``updatedAt > sinceUpdatedAt``. Les FK sont renvoyées en PK serveur **et** en
 ``uuid``. Curseur et page suivante renvoyés pour la relecture avec marge (§824).
+
+**Cloisonnement par société** (``tenancy``) : un appareil ne reçoit, ne modifie et ne
+référence que des lignes de sa société ; une ligne qui en sortirait est rejetée.
 """
 from __future__ import annotations
 
@@ -28,6 +31,7 @@ from django.utils.dateparse import parse_datetime
 from company.models import CompanySetting
 
 from .registry import DOCUMENT, FULL, LIGHT, entry
+from .tenancy import belongs, scope
 
 ASK, DEVICE_WINS, SERVER_WINS = "ASK", "DEVICE_WINS", "SERVER_WINS"
 DEFAULT_POLICY = ASK
@@ -58,8 +62,9 @@ def conflict_policy(company) -> str:
 
 # --- Push ---------------------------------------------------------------------
 
-def _resolve_fks(e, row: dict, *, creating: bool, instance=None):
-    """Renseigne les FK d'après les ``<champ>_uuid`` du lot. Lève ``SyncError`` si parent absent."""
+def _resolve_fks(e, row: dict, *, company, creating: bool, instance=None):
+    """Renseigne les FK d'après les ``<champ>_uuid`` du lot. Lève ``SyncError`` si parent absent
+    **ou d'une autre société** (indiscernables pour l'appareil : aucune fuite d'existence)."""
     assignments = {}
     for attname, field_name, target in e.fk_fields:
         key = f"{field_name}_uuid"
@@ -68,7 +73,7 @@ def _resolve_fks(e, row: dict, *, creating: bool, instance=None):
             if ref in (None, ""):
                 assignments[attname] = None
             else:
-                parent = target.objects.filter(uuid=ref).first()
+                parent = scope(target.objects.filter(uuid=ref), company).first()
                 if parent is None:
                     raise SyncError(f"parent {field_name} uuid={ref} introuvable (ordre de synchro ?)")
                 assignments[attname] = parent.pk
@@ -103,23 +108,26 @@ def push_rows(table: str, rows: list[dict], *, company=None, resolution: str | N
         try:
             # Savepoint par ligne : une ligne fautive est rejetée sans casser le lot.
             with transaction.atomic():
-                _process_row(e, row, row_uuid, policy, mappings, conflicts)
+                _process_row(e, row, row_uuid, policy, mappings, conflicts, company)
         except (SyncError, IntegrityError) as exc:
             rejected.append({"uuid": row_uuid, "reason": str(exc)})
     return {"mappings": mappings, "rejected": rejected, "conflicts": conflicts}
 
 
-def _process_row(e, row, row_uuid, policy, mappings, conflicts):
+def _process_row(e, row, row_uuid, policy, mappings, conflicts, company):
     existing = e.model.objects.filter(uuid=row_uuid).first()
+    if existing is not None and not belongs(existing, company):
+        # uuid d'une autre société : jamais lu ni modifié (même réponse qu'un uuid pris).
+        raise SyncError("uuid déjà utilisé")
 
     # Ledgers / lignes : ajout seul, idempotent, jamais de conflit (RG-X3).
     if e.family == LIGHT:
-        mappings[row_uuid] = existing.pk if existing is not None else _create(e, row).pk
+        mappings[row_uuid] = existing.pk if existing is not None else _create(e, row, company).pk
         return
 
     # Référentiels / documents.
     if existing is None:
-        mappings[row_uuid] = _create(e, row).pk
+        mappings[row_uuid] = _create(e, row, company).pk
         return
 
     # L'uuid existe → mise à jour potentielle, avec détection de conflit.
@@ -134,27 +142,37 @@ def _process_row(e, row, row_uuid, policy, mappings, conflicts):
                               "serverUpdatedAt": _to_json(existing.updated_at)})
             return
         # DEVICE_WINS → on écrase avec la version de l'appareil.
-    _update(e, existing, row)
+    _update(e, existing, row, company)
     mappings[row_uuid] = existing.pk
 
 
-def _create(e, row: dict):
+def _create(e, row: dict, company):
     instance = e.model(uuid=row["uuid"])
     _apply_scalars(e, instance, row)
-    for attname, value in _resolve_fks(e, row, creating=True).items():
+    for attname, value in _resolve_fks(e, row, company=company, creating=True).items():
         setattr(instance, attname, value)
     instance.synced_at = timezone.now()
     instance.save()
+    _check_tenant(instance, company)
     return instance
 
 
-def _update(e, instance, row: dict):
+def _update(e, instance, row: dict, company):
     _apply_scalars(e, instance, row)
-    for attname, value in _resolve_fks(e, row, creating=False, instance=instance).items():
+    for attname, value in _resolve_fks(e, row, company=company, creating=False,
+                                       instance=instance).items():
         setattr(instance, attname, value)
     instance.synced_at = timezone.now()
     instance.save()
+    _check_tenant(instance, company)
     return instance
+
+
+def _check_tenant(instance, company):
+    """Après écriture (dans le savepoint de la ligne) : la ligne doit appartenir à la société
+    de l'appareil, sinon elle est rejetée et annulée."""
+    if not belongs(instance, company):
+        raise SyncError("ligne hors de la société de l'appareil")
 
 
 def _server_changed_since(instance, base_updated_at) -> bool:
@@ -169,10 +187,12 @@ def _server_changed_since(instance, base_updated_at) -> bool:
 
 # --- Pull ---------------------------------------------------------------------
 
-def pull_rows(table: str, *, since_id: int = 0, since_updated_at=None, limit: int = 200) -> dict:
-    """Pull incrémental d'une table. Renvoie lignes + nouveau curseur + ``hasMore`` (RG-X12)."""
+def pull_rows(table: str, *, company, since_id: int = 0, since_updated_at=None,
+              limit: int = 200) -> dict:
+    """Pull incrémental d'une table, limité à la société de l'appareil. Renvoie lignes +
+    nouveau curseur + ``hasMore`` (RG-X12)."""
     e = entry(table)
-    qs = e.model.objects.all().select_related(*[fn for _, fn, _ in e.fk_fields])
+    qs = scope(e.model.objects.all(), company).select_related(*[fn for _, fn, _ in e.fk_fields])
 
     if e.family == LIGHT:
         qs = qs.filter(pk__gt=since_id or 0).order_by("pk")

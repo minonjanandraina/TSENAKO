@@ -110,7 +110,7 @@ def pull(request):
         since_id = 0
     started = timezone.now()
     result = engine.pull_rows(
-        table, since_id=since_id,
+        table, company=device.store.company if device.store else None, since_id=since_id,
         since_updated_at=request.query_params.get("sinceUpdatedAt"), limit=limit,
     )
     SyncLog.objects.create(

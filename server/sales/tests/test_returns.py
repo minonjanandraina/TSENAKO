@@ -41,7 +41,7 @@ def store(company, storage):
 
 @pytest.fixture
 def product(company, user):
-    ptype = ProductType.objects.create(name="Div", code="DIV")
+    ptype = ProductType.objects.create(company=company, name="Div", code="DIV")
     p = Product.objects.create(product_type=ptype, company=company, name="Riz", code="P1",
                                insert_date=dt.date(2026, 1, 1), insert_by=user)
     ProductParameters.objects.create(product=p, retail_sales_amount=1000, retail_price_max=1500,

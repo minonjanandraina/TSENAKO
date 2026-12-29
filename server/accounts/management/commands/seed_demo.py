@@ -12,13 +12,10 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from accounts.models import Account
-from cashdesk.models import CashRegister, Coffre
 from catalog.models import Product, ProductParameters, ProductType
-from accounts.privileges import install_default_roles
-from company.models import Company, CompanySetting, User, UserRole
+from company.bootstrap import bootstrap_company
+from company.models import Company, User
 from customers.models import Customer
-from gl.models import AccountingPeriod, PeriodStatus
-from places.models import Storage, Store
 from purchases.models import Supplier
 
 class Command(BaseCommand):
@@ -44,40 +41,10 @@ class Command(BaseCommand):
             )
             account = Account.objects.create(auth_user=auth_user, anchor=owner_anchor, company=company)
 
-        roles = install_default_roles(company)  # rôles de départ et leurs privilèges (RG-X6)
-        UserRole.objects.get_or_create(user=account.anchor, role=roles["OWNER"],
-                                       defaults={"insert_date": dt.date.today()})
-
-        storage, _ = Storage.objects.get_or_create(
-            company=company, code="D1",
-            defaults=dict(name="Dépôt central", address="Antananarivo", level=1),
-        )
-        store, _ = Store.objects.get_or_create(
-            company=company, code="S1",
-            defaults=dict(name="Point de vente 1", address="Antananarivo", default_storage=storage),
-        )
-        Coffre.objects.get_or_create(company=company, name="Coffre principal")
-        CashRegister.objects.get_or_create(store=store, name="Caisse 1")
-        AccountingPeriod.objects.get_or_create(
-            company=company, name="2026",
-            defaults=dict(start_date=dt.date(2026, 1, 1), end_date=dt.date(2026, 12, 31),
-                          status=PeriodStatus.OPEN),
-        )
-
-        # --- Paramètres société (RG-X11) -------------------------------------
-        for key, value in [
-            ("DISCOUNT_MAX_PERCENT", "10"),
-            ("SYNC_CONFLICT_POLICY", "ASK"),
-            ("EXPENSE_PROOF_MIN_AMOUNT", "50000"),
-            ("REQUIRE_PRODUCT_PHOTO", "0"),
-        ]:
-            CompanySetting.objects.get_or_create(
-                company=company, setting_key=key, defaults={"setting_value": value}
-            )
-
-        # --- Catalogue : catégories, produits, prix --------------------------
-        cat_boi, _ = ProductType.objects.get_or_create(code="BOI", defaults={"name": "Boissons"})
-        cat_ali, _ = ProductType.objects.get_or_create(code="ALI", defaults={"name": "Alimentation"})
+        # Le minimum pour vendre, comme une inscription (company.bootstrap, RG-X14).
+        bootstrap_company(company, owner_anchor, address="Antananarivo")
+        cat_ali = ProductType.objects.get(company=company, code="ALI")
+        cat_boi = ProductType.objects.get(company=company, code="BOI")
 
         catalogue = [
             (cat_ali, "P1", "Riz 1kg", "KG", 2800, 3500, 2500),

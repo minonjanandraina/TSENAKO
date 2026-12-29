@@ -17,19 +17,20 @@ def _u():
 
 # --- Création & idempotence (RG-X12) -----------------------------------------
 
-def test_create_referential_assigns_server_pk(db):
+def test_create_referential_assigns_server_pk(company):
     u = _u()
-    res = engine.push_rows("ProductType", [{"uuid": u, "name": "Boissons", "code": "BOI"}])
+    res = engine.push_rows("ProductType", [{"uuid": u, "name": "Boissons", "code": "BOI",
+                                            "company_uuid": str(company.uuid)}], company=company)
     assert u in res["mappings"]
     pk = res["mappings"][u]
     assert ProductType.objects.get(uuid=u).pk == pk
 
 
-def test_push_is_idempotent_by_uuid(db):
+def test_push_is_idempotent_by_uuid(company):
     u = _u()
-    row = {"uuid": u, "name": "Boissons", "code": "BOI"}
-    first = engine.push_rows("ProductType", [row])["mappings"][u]
-    second = engine.push_rows("ProductType", [row])["mappings"][u]
+    row = {"uuid": u, "name": "Boissons", "code": "BOI", "company_uuid": str(company.uuid)}
+    first = engine.push_rows("ProductType", [row], company=company)["mappings"][u]
+    second = engine.push_rows("ProductType", [row], company=company)["mappings"][u]
     assert first == second
     assert ProductType.objects.filter(uuid=u).count() == 1
 
@@ -41,7 +42,7 @@ def test_fk_resolved_by_uuid(company, product_type, user):
         "uuid": u, "name": "Lait", "code": "P9", "insert_date": "2026-01-01",
         "company_uuid": str(company.uuid), "product_type_uuid": str(product_type.uuid),
         "insert_by_uuid": str(user.uuid),
-    }])
+    }], company=company)
     assert u in res["mappings"]
     created = Product.objects.get(uuid=u)
     assert created.company_id == company.pk          # résolu vers le PK serveur
@@ -71,8 +72,8 @@ def test_ledger_push_is_add_only_idempotent(product, storage, user):
         "source_type": "OPENING", "movement_date": "2026-01-02",
         "product_uuid": str(product.uuid), "storage_uuid": str(storage.uuid),
     }
-    engine.push_rows("StockMovement", [row])
-    engine.push_rows("StockMovement", [row])  # rejoué
+    engine.push_rows("StockMovement", [row], company=storage.company)
+    engine.push_rows("StockMovement", [row], company=storage.company)  # rejoué
     assert StockMovement.objects.filter(uuid=u).count() == 1
 
 
@@ -83,16 +84,16 @@ def test_pull_light_is_incremental_by_id(product, storage):
         StockMovement.objects.create(
             product=product, storage=storage, type=MovementType.IN, quantity=i + 1,
         )
-    first = engine.pull_rows("StockMovement", since_id=0, limit=2)
+    first = engine.pull_rows("StockMovement", company=storage.company, since_id=0, limit=2)
     assert len(first["rows"]) == 2 and first["hasMore"] is True
     nxt = first["cursor"]["sinceId"]
-    second = engine.pull_rows("StockMovement", since_id=nxt, limit=2)
+    second = engine.pull_rows("StockMovement", company=storage.company, since_id=nxt, limit=2)
     assert len(second["rows"]) == 1 and second["hasMore"] is False
 
 
 def test_pull_emits_fk_as_id_and_uuid(product, storage):
     StockMovement.objects.create(product=product, storage=storage, type=MovementType.IN, quantity=1)
-    row = engine.pull_rows("StockMovement", since_id=0)["rows"][0]
+    row = engine.pull_rows("StockMovement", company=storage.company, since_id=0)["rows"][0]
     assert row["product_id"] == product.pk
     assert row["product_uuid"] == str(product.uuid)
 
@@ -105,7 +106,7 @@ def test_pull_document_is_incremental_by_updated_at(company):
     b = Customer.objects.create(name="B", company=company)
     Customer.objects.filter(pk=a.pk).update(updated_at=t1)
     Customer.objects.filter(pk=b.pk).update(updated_at=t2)
-    after = engine.pull_rows("Customer", since_updated_at=t1.isoformat())
+    after = engine.pull_rows("Customer", company=company, since_updated_at=t1.isoformat())
     names = [r["name"] for r in after["rows"]]
     assert names == ["B"]  # A (== curseur) exclu, B (> curseur) inclus
 
@@ -164,3 +165,63 @@ def test_update_without_server_change_is_applied(company):
     )
     c.refresh_from_db()
     assert c.name == "Corrigé"  # serveur inchangé depuis la base → mise à jour acceptée
+
+
+# --- Cloisonnement par société (multi-sociétés) -------------------------------
+
+@pytest.fixture
+def other_company(db):
+    from company.models import Company, User
+    return Company.objects.create(
+        name="Concurrent", code="C2", owner=User.objects.create(), nif="N2", stat="S2",
+        address="Tamatave", creation_date=dt.date(2026, 1, 1),
+    )
+
+
+def test_pull_only_returns_own_company(company, other_company):
+    Customer.objects.create(name="Mien", company=company)
+    Customer.objects.create(name="Autre", company=other_company)
+    names = [r["name"] for r in engine.pull_rows("Customer", company=company)["rows"]]
+    assert names == ["Mien"]
+    assert engine.pull_rows("Customer", company=None)["rows"] == []  # appareil sans société
+
+
+def test_pull_shared_chart_is_visible_to_all(company):
+    from gl.models import GlAccount
+    assert GlAccount.objects.exists()  # plan PCG semé par migration
+    assert engine.pull_rows("GlAccount", company=company)["rows"]
+
+
+def test_push_cannot_overwrite_other_company_row(company, other_company):
+    theirs = Customer.objects.create(name="Autre", company=other_company)
+    res = engine.push_rows(
+        "Customer",
+        [{"uuid": str(theirs.uuid), "name": "Piraté", "base_updated_at": theirs.updated_at.isoformat(),
+          "company_uuid": str(company.uuid)}],
+        company=company,
+    )
+    assert res["mappings"] == {} and len(res["rejected"]) == 1
+    theirs.refresh_from_db()
+    assert theirs.name == "Autre" and theirs.company_id == other_company.pk
+
+
+def test_push_cannot_reference_other_company_parent(company, other_company, user):
+    res = engine.push_rows("Product", [{
+        "uuid": _u(), "name": "Lait", "code": "P9", "insert_date": "2026-01-01",
+        "company_uuid": str(other_company.uuid),  # société d'un autre
+        "product_type_uuid": str(ProductType.objects.create(company=other_company, code="X").uuid),
+    }], company=company)
+    assert res["mappings"] == {}
+    assert "introuvable" in res["rejected"][0]["reason"]
+    assert not Product.objects.filter(code="P9").exists()
+
+
+def test_push_to_shared_chart_is_refused():
+    from sync.registry import PULL_ONLY
+    assert {"GlAccount", "GlAccountTransactionType", "GlAccountTransactionTypeParameters"} <= PULL_ONLY
+
+
+def test_every_synced_table_has_a_company_path():
+    from sync.registry import REGISTRY
+    from sync.tenancy import COMPANY_PATHS
+    assert set(REGISTRY) == set(COMPANY_PATHS)

@@ -74,6 +74,7 @@ const STATUS_LABELS: Record<number, string> = {
   404: "Élément introuvable (supprimé ou d'une autre société).",
   409: "Conflit : la donnée a été modifiée entre-temps ou existe déjà. Rechargez puis réessayez.",
   422: "Opération refusée par une règle de gestion.",
+  429: "Trop de tentatives depuis cette connexion : réessayez dans un moment.",
 };
 
 /** Message lisible pour l'utilisateur à partir d'une erreur quelconque. */

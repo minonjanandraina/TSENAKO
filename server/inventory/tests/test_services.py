@@ -21,7 +21,7 @@ def company(db):
 
 @pytest.fixture
 def product(company):
-    ptype = ProductType.objects.create(name="Divers", code="DIV")
+    ptype = ProductType.objects.create(company=company, name="Divers", code="DIV")
     return Product.objects.create(
         product_type=ptype, company=company, name="Riz", code="P1",
         insert_date=dt.date(2026, 1, 1), insert_by=User.objects.create(),

@@ -342,6 +342,22 @@ l'administrateur doit être changé à la connexion suivante.
 - [x] Web (Administration → Utilisateurs) : « Nouvel utilisateur » (sections Identité / Contact et connexion / Accès /
   Note interne, choix invitation ou mot de passe provisoire), action « Modifier », colonnes Nom, Identifiant, Téléphone
 
+## ✅ Multi-sociétés et inscription gratuite (2026-12-29)
+
+- [x] **Cloisonnement de la synchro par société (RG-X13)** — corrige une fuite : `/sync/pull` renvoyait les lignes de
+  toutes les sociétés et `/sync/push` acceptait un `uuid` ou une FK d'une autre société. `sync/tenancy.py` : chemin
+  vers la société pour chaque table (un test impose qu'aucune table synchronisée n'en manque) ; pull filtré, push
+  refusé hors société (ligne existante, parents, contrôle après écriture). Plan comptable commun en `PULL_ONLY`.
+- [x] Backoffice : les FK des sérialiseurs (`ReferentialViewSet.get_serializer`) ne proposent que les lignes de la
+  société ; création avec l'`uuid` d'une autre société → 409
+- [x] **Catégories par société** : `ProductType.company` (MCD `companyId`), migration `catalog.0002` (catégories
+  existantes attribuées à la société de leurs produits, dupliquées si partagées)
+- [x] `company/bootstrap.py` : le minimum pour vendre (rôles, dépôt, PDV, caisse, coffre, période de l'année,
+  paramètres, 4 catégories de base), partagé par l'inscription et `seed_demo`
+- [x] **`POST /auth/signup` (RG-X14)** : inscription publique, propriétaire sans mot de passe + lien d'activation
+  (email de bienvenue), renvoi du lien si en attente, 409 si actif, limite par IP (`SIGNUP_RATE`, `NUM_PROXIES`),
+  champ piège. `SITE_NAME` pour les emails. Tests : `api/tests/test_signup.py`, isolation dans `sync/tests`
+
 ## 🚧 Sprints suivants
 
 - [ ] App mobile (Kotlin/Compose/Room) rejouant les vecteurs partagés · Backoffice web (React/TS)

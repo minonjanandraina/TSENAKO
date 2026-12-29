@@ -155,6 +155,7 @@ Code généré hors ligne : préfixe d'appareil pour éviter les collisions (ex.
 ### `ProductType` (hiérarchique)
 ```
 productTypeId integer      PK, NOT NULL
+companyId     integer      NOT NULL → FK Company (fk_producttype_company)
 name          varchar(100)
 code          varchar(10)
 insertDate    date
@@ -163,6 +164,7 @@ parentID      integer      (type parent)
 + sync complète
 ```
 FK auto-référente `fk_producttype_producttype` : `parentID` → `productTypeId` (sens corrigé le 18/11).
+**Catégories propres à chaque société** (`companyId`, ajouté le 29/12/2026 avec l'inscription multi-sociétés, RG-X14) : une catégorie, son parent et les produits qui la portent appartiennent à la même société. Reprise des catégories existantes (migration `catalog.0002`) : attribuées à la société de leurs produits, dupliquées si plusieurs sociétés les utilisaient.
 
 ### `ProductParameters` (prix, avec période de validité)
 ```
@@ -919,6 +921,8 @@ Légende : **[décidé]** = décision prise pour Tsenako · **[MCD]** = portée 
 - **RG-X10** Numérotation sans trou par appareil (`DocumentSequence`), attribuée à la validation du document, jamais réutilisée (un document annulé garde son numéro). **[décidé 18/11]**
 - **RG-X11** Les paramètres métier (remise maximale, justificatif, conflit de synchro…) sont stockés dans `CompanySetting`, par société. **[décidé 18/11]**
 - **RG-X12** Le serveur est la vérité absolue sur les PK ; synchro par `uuid` ; PK provisoires négatifs sur le téléphone ; pull incrémental (PK serveur pour les tables en ajout seul, `updatedAt` serveur pour les tables modifiables). Voir « Protocole de synchro » en §11. **[décidé 18/11]**
+- **RG-X13** Cloisonnement par société : un appareil ne reçoit (pull), ne modifie (push) et ne référence (FK par `uuid`) que des lignes de la société de son point de vente ; une ligne qui en sortirait est rejetée. Le plan comptable (`GlAccount`, `GlAccountTransactionType…`) est commun à toutes les sociétés et en lecture seule pour les appareils. Côté backoffice, une FK vers une ligne d'une autre société est « introuvable » et un `uuid` d'une autre société répond 409. (`sync/tenancy.py`) **[décidé 29/12]**
+- **RG-X14** Inscription libre et gratuite d'une entreprise (`POST /auth/signup`) : nom de l'entreprise, prénom, nom, email, téléphone. Crée la société, son propriétaire **sans mot de passe** et le minimum pour vendre (rôles de départ, un dépôt, un point de vente, une caisse, un coffre, la période comptable de l'année, les paramètres par défaut, quelques catégories) ; aucun produit ni client. Un lien d'activation (même jeton que les invitations, 48 h) permet de choisir son mot de passe ; sans activation, aucune connexion possible. Email en attente ⇒ le formulaire renvoie un nouveau lien ; email déjà actif ⇒ 409. Limite par IP et champ piège anti-robot. (`accounts/signup.py`, `company/bootstrap.py`) **[décidé 29/12]**
 
 ### 12.2 Produits
 - **RG-P1** Un produit a obligatoirement une catégorie (`productTypeId` NOT NULL). **[MCD]** (FK `fk_product_producttype`)
@@ -1089,6 +1093,7 @@ Toutes les routes sont préfixées par `/api/v1` et protégées par un jeton JWT
 | GET | `/auth/me` | Utilisateur courant : société, rôles, **privilèges**, `mustChangePassword`, points de vente et dépôts autorisés, paramètres | tous | RG-X6 |
 | PUT | `/auth/me/password` | Changer son mot de passe (lève l'obligation de changement) | tous | |
 | GET, POST | `/auth/activate` | Lien d'invitation : vérifier `?uid=&token=` / activer le compte `{uid, token, password}` (usage unique, 48 h) | public | |
+| POST | `/auth/signup` | Inscription gratuite d'une entreprise `{companyName, firstName, lastName, email, phone}` → 201 `{status:"pending", email, emailSent}` ; lien d'activation par email ; 409 si l'email a déjà un compte actif ; 429 si trop de tentatives | public | RG-X14 |
 | PUT | `/users/{id}/pin` | Définir le code PIN d'un gérant ; le mobile ne reçoit qu'un hash | PRO | RG-V7 |
 | GET | `/devices` | Appareils enregistrés et date de dernière synchro | PRO, GER | RG-X8 |
 | POST | `/devices` | Enregistrer l'appareil d'un point de vente ; refusé si le point de vente en a déjà un actif | PRO | RG-X8 |

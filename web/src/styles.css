@@ -20,6 +20,10 @@ a { color: inherit; }
 .login-card label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
 .login-card form { display: flex; flex-direction: column; gap: 12px; }
 .login-card h2 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+.login-card.signup-card { width: 420px; max-width: calc(100vw - 32px); }
+.signup-card .signup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.login-alt { margin: 4px 0 0; font-size: 0.88rem; text-align: center; }
+.hp-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 input, button { padding: 9px 10px; border-radius: 6px; border: 1px solid #cfd3d8; font-size: 1rem; }
 button { background: #0f3d3e; color: #fff; border: none; cursor: pointer; }
 button:disabled { opacity: 0.5; cursor: not-allowed; }

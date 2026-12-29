@@ -155,9 +155,10 @@ TABLE_ORDER: list[str] = [name for name, _, _ in _DEFS]
 # Tables **descendantes seulement** pour le mobile (pull oui, push refusé) : comptes, rôles,
 # affectations de lieux, société et paramètres sont gérés côté Django / backoffice (RG-X6,
 # RG-X11). Sans ce verrou, un téléphone pourrait s'octroyer un rôle ou changer un paramètre.
+# Le plan comptable (PCG) est **commun à toutes les sociétés** : aucun appareil ne l'écrit.
 PULL_ONLY: frozenset[str] = frozenset(
     {"User", "Company", "CompanySetting", "Role", "RolePrivilege", "UserRole", "UserStore",
-     "UserStorage"}
+     "UserStorage", "GlAccount", "GlAccountTransactionType", "GlAccountTransactionTypeParameters"}
 )
 SCHEMA_VERSION = 1
 

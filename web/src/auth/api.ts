@@ -45,6 +45,25 @@ export function checkActivation(uid: string, token: string) {
   );
 }
 
+export interface SignupInput {
+  companyName: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  /** Champ piège anti-robot : toujours vide pour un humain. */
+  website?: string;
+}
+
+/** Inscription gratuite d'une entreprise (RG-X14) : un lien d'activation part par email. */
+export function signup(input: SignupInput) {
+  return request<{ status: "pending"; email: string; emailSent: boolean }>("/auth/signup", {
+    method: "POST",
+    body: input,
+    auth: false,
+  });
+}
+
 /** Active le compte invité avec le mot de passe choisi (lien à usage unique). */
 export function activate(uid: string, token: string, password: string) {
   return request<{ username: string }>("/auth/activate", {

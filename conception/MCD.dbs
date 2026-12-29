@@ -755,6 +755,9 @@ compte de Produits]]></comment>
 		</table>
 		<table name="ProductType" >
 			<column name="productTypeId" type="integer" jt="4" mandatory="y" />
+			<column name="companyId" type="integer" jt="4" mandatory="y" >
+				<comment><![CDATA[societe proprietaire de la categorie : chaque entreprise a sa propre liste (multi-societes, 29/12/2026)]]></comment>
+			</column>
 			<column name="name" type="varchar" length="100" jt="12" />
 			<column name="code" type="varchar" length="10" jt="12" />
 			<column name="insertDate" type="date" jt="91" />
@@ -774,6 +777,9 @@ compte de Produits]]></comment>
 			</index>
 			<fk name="Fk_ProductType" to_schema="Default" to_table="user" >
 				<fk_column name="insertBy" pk="userID" />
+			</fk>
+			<fk name="fk_producttype_company" to_schema="Default" to_table="Company" >
+				<fk_column name="companyId" pk="companyId" />
 			</fk>
 			<fk name="fk_producttype_producttype" to_schema="Default" to_table="ProductType" >
 				<fk_column name="parentID" pk="productTypeId" />

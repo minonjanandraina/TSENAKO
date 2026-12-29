@@ -44,8 +44,7 @@ from purchases.models import Supplier
 class ProductTypeViewSet(ReferentialViewSet):
     queryset = ProductType.objects.all()
     serializer_class = ProductTypeSerializer
-    company_field = None
-    company_filter = None  # catégories globales (pas de company dans le MCD)
+    # Catégories propres à chaque société (multi-sociétés, 29/12) : scope par défaut.
 
 
 def _price_values(data) -> dict:

@@ -8,6 +8,10 @@
 # Prérequis : DNS A de DOMAIN et www.DOMAIN vers l'IP du VPS (sans AAAA vers une autre machine),
 # ports 80 et 443 ouverts (pare-feu du VPS et de l'hébergeur).
 services:
+  server:
+    environment:
+      NUM_PROXIES: 2 # Caddy + nginx devant gunicorn
+
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped

@@ -41,7 +41,8 @@ def test_push_then_pull_roundtrip(client, device):
     push = client.post(
         "/api/v1/sync/push",
         {"deviceId": device.device_id, "table": "ProductType",
-         "rows": [{"uuid": u, "name": "Boissons", "code": "BOI"}]},
+         "rows": [{"uuid": u, "name": "Boissons", "code": "BOI",
+                   "company_uuid": str(device.store.company.uuid)}]},
         format="json", HTTP_X_DEVICE_KEY=device.key,
     )
     assert push.status_code == 200
