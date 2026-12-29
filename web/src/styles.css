@@ -30,6 +30,7 @@ a { color: inherit; }
   .signup-card .signup-row { grid-template-columns: 1fr; }
 }
 .login-alt { margin: 4px 0 0; font-size: 0.88rem; text-align: center; }
+.login-forgot { align-self: flex-end; margin-top: -6px; font-size: 0.85rem; color: #0f3d3e; }
 /* Connexion : présentation à gauche, formulaire à droite (empilés sur téléphone). */
 .login-split { grid-template-columns: minmax(0, 520px) 340px; justify-content: center; align-items: center; gap: 56px; padding: 32px; }
 .login-split .login-card { width: 100%; }

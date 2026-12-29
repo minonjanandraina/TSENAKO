@@ -78,6 +78,9 @@ export function LoginPage() {
           {t("login.password")}
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
+        <Link to="/forgot-password" className="login-forgot">
+          Mot de passe oublié ?
+        </Link>
         <button type="submit" disabled={busy || !username || !password}>
           {busy ? t("login.loading") : t("login.submit")}
         </button>

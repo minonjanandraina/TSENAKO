@@ -364,6 +364,13 @@ l'administrateur doit être changé à la connexion suivante.
   mail » ; cas email non parti (renvoyer le formulaire) ; lien « Créer un compte entreprise (gratuit) » sur la
   connexion ; message 429 ; page d'activation : renvoi du lien par réinscription
 
+## ✅ Antsenakely : nom, page de connexion, mot de passe oublié (2026-12-29)
+
+- [x] Plateforme renommée **Antsenakely** (`lib/brand.ts`) : onglet, barre latérale, pages publiques
+- [x] Connexion : panneau de présentation (accroche, 4 points forts) à côté du formulaire, empilé sur téléphone
+- [x] Lien « Mot de passe oublié ? » → `/forgot-password` (demande du lien) et `/reset-password` (nouveau mot de
+  passe, confirmation) ; tests `password-reset.test.tsx`
+
 ## Décisions transverses (front)
 
 - **Le serveur tranche.** Le web reflète les droits et anticipe les règles, mais n'est jamais

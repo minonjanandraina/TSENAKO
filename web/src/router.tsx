@@ -9,7 +9,9 @@ import { AdminPage } from "@/pages/admin/AdminPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
+import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+import { ResetPasswordPage } from "@/pages/ResetPasswordPage";
 import { SignupPage } from "@/pages/SignupPage";
 import { ReportsPage } from "@/pages/reports/ReportsPage";
 import { NewReplenishmentPage } from "@/pages/stock/NewReplenishmentPage";
@@ -47,6 +49,9 @@ export const router = createBrowserRouter([
   { path: "/activate", element: <ActivatePage /> },
   // Inscription gratuite d'une entreprise (public, RG-X14).
   { path: "/signup", element: <SignupPage /> },
+  // Mot de passe oublié : demande du lien, puis lien reçu par email (public).
+  { path: "/forgot-password", element: <ForgotPasswordPage /> },
+  { path: "/reset-password", element: <ResetPasswordPage /> },
   {
     element: <ProtectedRoute />,
     children: [

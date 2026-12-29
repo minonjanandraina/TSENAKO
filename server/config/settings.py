@@ -85,14 +85,17 @@ REST_FRAMEWORK = {
     # pour la négociation de contenu (pas de suffixe de format utilisé).
     "URL_FORMAT_OVERRIDE": None,
     # Anti-abus de l'inscription publique (RG-X14), par adresse IP.
-    "DEFAULT_THROTTLE_RATES": {"signup": env("SIGNUP_RATE", default="10/hour")},
+    "DEFAULT_THROTTLE_RATES": {
+        "signup": env("SIGNUP_RATE", default="10/hour"),
+        "password_reset": env("PASSWORD_RESET_RATE", default="10/hour"),
+    },
     # Proxys devant gunicorn (nginx = 1, Caddy + nginx = 2) : l'IP du client est lue dans
     # X-Forwarded-For à la bonne position (sinon toutes les requêtes auraient l'IP de nginx).
     "NUM_PROXIES": env.int("NUM_PROXIES", default=None),
 }
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "Tsenako API",
+    "TITLE": "Antsenakely API",
     "DESCRIPTION": "API backoffice + synchro (§13). Authentification JWT : appeler "
                    "/auth/token puis « Authorize » avec le jeton d'accès.",
     "VERSION": "v1",
@@ -117,10 +120,10 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Invitations : email d'activation (dev = console ; prod = EMAIL_URL smtp+tls://...).
 vars().update(env.email_url("EMAIL_URL", default="consolemail://"))
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Tsenako <no-reply@tsenako.local>")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Antsenakely <notifications@antsenakely.com>")
 WEB_BASE_URL = env("WEB_BASE_URL", default="http://localhost:5173").rstrip("/")
 # Nom affiché dans les emails (ex. « antsenakely.com »).
-SITE_NAME = env("SITE_NAME", default="Tsenako")
+SITE_NAME = env("SITE_NAME", default="Antsenakely")
 PASSWORD_RESET_TIMEOUT = 48 * 3600  # durée de validité d'un lien d'activation
 
 # Médias (photos produit, justificatifs de dépense) — §13.12, RG-P8/D5.

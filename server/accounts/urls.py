@@ -11,4 +11,6 @@ urlpatterns = [
     path("auth/me/password", auth.change_password, name="auth-password"),
     path("auth/activate", auth.activate, name="auth-activate"),
     path("auth/signup", signup.signup, name="auth-signup"),
+    path("auth/password/forgot", auth.forgot_password, name="auth-password-forgot"),
+    path("auth/password/reset", auth.reset_password, name="auth-password-reset"),
 ]

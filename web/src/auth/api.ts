@@ -64,6 +64,32 @@ export function signup(input: SignupInput) {
   });
 }
 
+/** Mot de passe oublié : envoie un lien par email (réponse identique si le compte n'existe pas). */
+export function forgotPassword(email: string) {
+  return request<{ status: "ok" }>("/auth/password/forgot", {
+    method: "POST",
+    body: { email },
+    auth: false,
+  });
+}
+
+/** Vérifie un lien « mot de passe oublié ». */
+export function checkPasswordReset(uid: string, token: string) {
+  return request<{ username: string; email: string }>(
+    `/auth/password/reset?uid=${encodeURIComponent(uid)}&token=${encodeURIComponent(token)}`,
+    { auth: false },
+  );
+}
+
+/** Pose le nouveau mot de passe (lien à usage unique, 2 h). */
+export function resetPassword(uid: string, token: string, password: string) {
+  return request<{ username: string }>("/auth/password/reset", {
+    method: "POST",
+    body: { uid, token, password },
+    auth: false,
+  });
+}
+
 /** Active le compte invité avec le mot de passe choisi (lien à usage unique). */
 export function activate(uid: string, token: string, password: string) {
   return request<{ username: string }>("/auth/activate", {

@@ -16,8 +16,8 @@ services:
       MEDIA_ROOT: /app/media
       WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost}
       EMAIL_URL: ${EMAIL_URL:-consolemail://}
-      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-Tsenako <no-reply@tsenako.local>}
-      SITE_NAME: ${SITE_NAME:-Tsenako}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-Antsenakely <notifications@antsenakely.com>}
+      SITE_NAME: ${SITE_NAME:-Antsenakely}
       # Proxys devant gunicorn : nginx (1), + Caddy en HTTPS (2) → IP réelle du client
       # pour limiter les inscriptions par adresse (RG-X14).
       NUM_PROXIES: ${NUM_PROXIES:-1}

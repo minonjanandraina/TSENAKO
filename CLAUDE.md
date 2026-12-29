@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## État du projet
 
-**Backend fonctionnellement complet** (Django/DRF, ~316 tests verts, API REST + JWT + OpenAPI sur `/api/v1`) et **backoffice web couvrant tous les modules** (React/TS, ~75 tests). L'app mobile Kotlin n'existe pas encore dans ce dépôt : les règles « des deux côtés » (invariant 1) n'ont aujourd'hui que leur moitié Python. La conception reste la **source de vérité** : toute implémentation découle des décisions déjà prises (lire la conception avant de coder), pas de choix nouveaux. Suivi : `SPRINTS.md` (serveur) et `sprints_front.md` (web) — y ajouter une entrée datée à chaque évolution, et mettre à jour `NOTES_CONCEPTION.md` (règle `RG-*`, route §13) quand une règle ou une route change.
+**Backend fonctionnellement complet** (Django/DRF, ~323 tests verts, API REST + JWT + OpenAPI sur `/api/v1`) et **backoffice web couvrant tous les modules** (React/TS, ~78 tests). L'app mobile Kotlin n'existe pas encore dans ce dépôt : les règles « des deux côtés » (invariant 1) n'ont aujourd'hui que leur moitié Python. La conception reste la **source de vérité** : toute implémentation découle des décisions déjà prises (lire la conception avant de coder), pas de choix nouveaux. Suivi : `SPRINTS.md` (serveur) et `sprints_front.md` (web) — y ajouter une entrée datée à chaque évolution, et mettre à jour `NOTES_CONCEPTION.md` (règle `RG-*`, route §13) quand une règle ou une route change.
 
 Tsenako est une refonte **synchronisée client/serveur** de `legacy/` (une app Android autonome, mono-appareil, sans serveur). Le domaine : gestion pour petits commerçants — stock multi-dépôts, achats, ventes, caisse/trésorerie, comptabilité PCG 2005 Madagascar.
 

@@ -7,9 +7,12 @@ from __future__ import annotations
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.decorators import (
+    api_view, authentication_classes, permission_classes, throttle_classes,
+)
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import SimpleRateThrottle
 
 OBJ = OpenApiTypes.OBJECT
 from rest_framework_simplejwt.exceptions import TokenError
@@ -115,4 +118,77 @@ def activate(request):
         return Response({"code": "WEAK_PASSWORD", "message": "au moins 8 caractères"}, status=400)
     auth_user.set_password(password)
     auth_user.save(update_fields=["password"])
+    return Response({"username": auth_user.username})
+
+
+# --- Mot de passe oublié ------------------------------------------------------
+
+class PasswordResetThrottle(SimpleRateThrottle):
+    """Limite par IP des demandes de lien (anti-abus d'envoi d'emails)."""
+
+    scope = "password_reset"
+
+    def get_cache_key(self, request, view):
+        return self.cache_format % {"scope": self.scope, "ident": self.get_ident(request)}
+
+
+@extend_schema(request=OBJ, responses=OBJ,
+               description="Mot de passe oublié : {email} → lien de réinitialisation par email. "
+                           "Réponse identique que le compte existe ou non (public).")
+@api_view(["POST"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+@throttle_classes([PasswordResetThrottle])
+def forgot_password(request):
+    """POST /auth/password/forgot — envoie un lien de réinitialisation si le compte existe.
+
+    Toujours 200 (on ne révèle pas quels emails ont un compte). Compte actif → lien
+    « mot de passe oublié » ; compte jamais activé → nouveau lien d'activation ; compte
+    désactivé ou inconnu → rien."""
+    from django.contrib.auth.models import User as AuthUser
+
+    from .models import Account
+
+    raw = request.data.get("email")
+    email = raw.strip().lower() if isinstance(raw, str) else ""
+    if not email:
+        return Response({"code": "BAD_REQUEST", "message": "email obligatoire"}, status=400)
+    user = (AuthUser.objects.filter(email__iexact=email, is_active=True).first()
+            or AuthUser.objects.filter(username__iexact=email, is_active=True).first())
+    if user is not None and user.email:
+        if invitations.is_pending(user):
+            account = Account.objects.filter(auth_user=user).select_related("company").first()
+            if account is not None:
+                invitations.send_invitation(
+                    account, signup=account.company.owner_id == account.anchor_id)
+        else:
+            invitations.send_password_reset(user)
+    return Response({"status": "ok"})
+
+
+@extend_schema(request=OBJ, responses=OBJ,
+               description="Lien « mot de passe oublié » : GET ?uid=&token= le vérifie ; "
+                           "POST {uid, token, password} pose le nouveau mot de passe (public).")
+@api_view(["GET", "POST"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def reset_password(request):
+    """GET / POST /auth/password/reset — réinitialisation par lien (usage unique)."""
+    data = request.query_params if request.method == "GET" else request.data
+    auth_user = invitations.resolve_reset(data.get("uid"), data.get("token"))
+    if auth_user is None:
+        return Response({"code": "INVALID_LINK",
+                         "message": "lien de réinitialisation invalide, déjà utilisé ou expiré"},
+                        status=400)
+    if request.method == "GET":
+        return Response({"username": auth_user.username, "email": auth_user.email})
+    password = data.get("password") or ""
+    if not isinstance(password, str) or len(password) < 8:
+        return Response({"code": "WEAK_PASSWORD", "message": "au moins 8 caractères"}, status=400)
+    auth_user.set_password(password)
+    auth_user.save(update_fields=["password"])
+    # Mot de passe choisi par l'utilisateur lui-même : plus de changement imposé.
+    from .models import Account
+    Account.objects.filter(auth_user=auth_user, must_change_password=True).update(
+        must_change_password=False)
     return Response({"username": auth_user.username})

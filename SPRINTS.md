@@ -358,6 +358,14 @@ l'administrateur doit être changé à la connexion suivante.
   (email de bienvenue), renvoi du lien si en attente, 409 si actif, limite par IP (`SIGNUP_RATE`, `NUM_PROXIES`),
   champ piège. `SITE_NAME` pour les emails. Tests : `api/tests/test_signup.py`, isolation dans `sync/tests`
 
+## ✅ Mot de passe oublié et nom de la plateforme (2026-12-29)
+
+- [x] **RG-X15** `POST /auth/password/forgot` (réponse identique que le compte existe ou non, limite par IP
+  `PASSWORD_RESET_RATE`) et `GET/POST /auth/password/reset` (jeton propre, 2 h, caduc après changement du mot de
+  passe ou connexion) ; un compte jamais activé reçoit un nouveau lien d'activation. Tests : `test_password_reset.py`
+- [x] Emails signés « L'équipe {SITE_NAME} » ; défauts `SITE_NAME=Antsenakely`,
+  `DEFAULT_FROM_EMAIL=Antsenakely <notifications@antsenakely.com>`, titre OpenAPI « Antsenakely API »
+
 ## 🚧 Sprints suivants
 
 - [ ] App mobile (Kotlin/Compose/Room) rejouant les vecteurs partagés · Backoffice web (React/TS)
