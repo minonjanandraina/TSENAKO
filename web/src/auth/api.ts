@@ -45,7 +45,39 @@ export function checkActivation(uid: string, token: string) {
   );
 }
 
-export interface SignupInput {
+/** Formes juridiques acceptées pour une entreprise formelle (RG-X16). */
+export const LEGAL_FORMS = [
+  { value: "EI", label: "Entreprise individuelle" },
+  { value: "SARL", label: "SARL" },
+  { value: "SARLU", label: "SARLU (associé unique)" },
+  { value: "SA", label: "SA" },
+  { value: "SAS", label: "SAS" },
+  { value: "SNC", label: "SNC" },
+  { value: "OTHER", label: "Autre" },
+] as const;
+
+/** Entreprise formelle : NIF, STAT, siège, forme juridique, RCS facultatif. */
+export interface FormalInfo {
+  legalStatus: "FORMAL";
+  nif: string;
+  stat: string;
+  address: string;
+  legalForm: string;
+  rcsNumber: string;
+}
+
+/** Activité informelle (sans NIF/STAT) : identité du responsable d'après sa CIN. */
+export interface InformalInfo {
+  legalStatus: "INFORMAL";
+  cinNumber: string;
+  /** Dates au format ISO `AAAA-MM-JJ`. */
+  cinIssueDate: string;
+  birthDate: string;
+  birthPlace: string;
+  activityAddress: string;
+}
+
+export type SignupInput = {
   companyName: string;
   firstName: string;
   lastName: string;
@@ -53,7 +85,7 @@ export interface SignupInput {
   phone: string;
   /** Champ piège anti-robot : toujours vide pour un humain. */
   website?: string;
-}
+} & (FormalInfo | InformalInfo);
 
 /** Inscription gratuite d'une entreprise (RG-X14) : un lien d'activation part par email. */
 export function signup(input: SignupInput) {

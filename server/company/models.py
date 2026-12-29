@@ -102,3 +102,47 @@ class CompanySetting(SyncFull):
 
     def __str__(self):
         return f"{self.setting_key}={self.setting_value}"
+
+
+# --- Identification légale (inscription, RG-X16) -------------------------------
+# Hors MCD et hors synchro (comme la fiche utilisateur ``accounts.Account``) : données
+# administratives du backoffice, jamais envoyées aux appareils. Une société a l'une OU
+# l'autre : entreprise formelle (NIF/STAT, ``Company.nif/stat/address``) ou activité
+# informelle (identité du responsable). Les sociétés antérieures n'ont aucune des deux.
+
+
+class LegalForm(models.TextChoices):
+    EI = "EI", "Entreprise individuelle"
+    SARL = "SARL", "SARL"
+    SARLU = "SARLU", "SARLU (associé unique)"
+    SA = "SA", "SA"
+    SAS = "SAS", "SAS"
+    SNC = "SNC", "SNC"
+    OTHER = "OTHER", "Autre"
+
+
+class FormalRegistration(models.Model):
+    """Entreprise formelle : compléments à ``Company.nif``, ``stat`` et ``address`` (siège)."""
+
+    company = models.OneToOneField(Company, on_delete=models.CASCADE, related_name="formal_registration")
+    legal_form = models.CharField(max_length=10, choices=LegalForm.choices)
+    rcs_number = models.CharField(max_length=50, blank=True, default="")  # registre du commerce
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "company_formal_registration"
+
+
+class InformalIdentity(models.Model):
+    """Activité informelle (sans NIF/STAT) : identité du responsable, d'après sa CIN."""
+
+    company = models.OneToOneField(Company, on_delete=models.CASCADE, related_name="informal_identity")
+    cin_number = models.CharField(max_length=12)
+    cin_issue_date = models.DateField()
+    birth_date = models.DateField()
+    birth_place = models.CharField(max_length=100)
+    activity_address = models.CharField(max_length=100)  # recopiée dans Company.address
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "company_informal_identity"

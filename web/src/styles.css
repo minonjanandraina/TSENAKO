@@ -24,6 +24,11 @@ a { color: inherit; }
 .signup-card form { gap: 16px; }
 .signup-card .signup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .signup-card .signup-row > * { min-width: 0; }
+.signup-card select { padding: 10px 12px; font-size: 1rem; }
+.signup-section { margin: 6px 0 -4px; font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0f3d3e; }
+.signup-status { border: 1px solid #d9dde2; border-radius: 8px; padding: 10px 14px 12px; margin: 4px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.signup-status legend { padding: 0 6px; font-size: 0.9rem; font-weight: 600; }
+.login-card .signup-status label.radio { flex-direction: row; align-items: center; gap: 8px; cursor: pointer; }
 .signup-card input { padding: 10px 12px; font-size: 1rem; }
 @media (max-width: 520px) {
   .login-card.signup-card { padding: 24px 20px; }

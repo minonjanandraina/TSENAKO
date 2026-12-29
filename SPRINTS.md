@@ -366,6 +366,13 @@ l'administrateur doit être changé à la connexion suivante.
 - [x] Emails signés « L'équipe {SITE_NAME} » ; défauts `SITE_NAME=Antsenakely`,
   `DEFAULT_FROM_EMAIL=Antsenakely <notifications@antsenakely.com>`, titre OpenAPI « Antsenakely API »
 
+## ✅ Statut légal à l'inscription (2026-12-30)
+
+- [x] **RG-X16** `POST /auth/signup` exige `legalStatus` : `FORMAL` (NIF 10 chiffres, STAT 17 chiffres, siège →
+  `Company` ; forme juridique + RCS → `company.FormalRegistration`) ou `INFORMAL` (CIN 12 chiffres, délivrance,
+  naissance, lieu, adresse de l'activité → `company.InformalIdentity`) ; responsable majeur. Migration
+  `company.0004_legal_identity` (tables hors MCD et hors synchro). Tests dans `test_signup.py`
+
 ## 🚧 Sprints suivants
 
 - [ ] App mobile (Kotlin/Compose/Room) rejouant les vecteurs partagés · Backoffice web (React/TS)

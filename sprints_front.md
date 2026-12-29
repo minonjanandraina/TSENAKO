@@ -371,6 +371,12 @@ l'administrateur doit être changé à la connexion suivante.
 - [x] Lien « Mot de passe oublié ? » → `/forgot-password` (demande du lien) et `/reset-password` (nouveau mot de
   passe, confirmation) ; tests `password-reset.test.tsx`
 
+## ✅ Inscription : statut légal (2026-12-30)
+
+- [x] `/signup` : choix « Entreprise formelle (avec NIF et STAT) » / « Activité informelle (sans NIF ni STAT) » ;
+  champs NIF, STAT, forme juridique, RCS, siège — ou CIN, délivrance, naissance, lieu, adresse de l'activité ;
+  seuls les champs du statut choisi sont envoyés
+
 ## Décisions transverses (front)
 
 - **Le serveur tranche.** Le web reflète les droits et anticipe les règles, mais n'est jamais

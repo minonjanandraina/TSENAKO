@@ -10,13 +10,18 @@ from rest_framework.test import APIClient
 from accounts.models import Account
 from cashdesk.models import CashRegister, Coffre
 from catalog.models import ProductType
-from company.models import Company, CompanySetting
+from company.models import Company, CompanySetting, FormalRegistration, InformalIdentity
 from gl.models import AccountingPeriod
 from places.models import Storage, Store
 
 URL = "/api/v1/auth/signup"
+FORMAL = {"legalStatus": "FORMAL", "nif": "400 123 4567", "stat": "47111 11 2020 0 01234",
+          "address": "Lot II A 12 Analakely", "legalForm": "SARL", "rcsNumber": "2020 B 00123"}
+INFORMAL = {"legalStatus": "INFORMAL", "cinNumber": "101 211 123 456", "cinIssueDate": "2015-03-10",
+            "birthDate": "1990-05-02", "birthPlace": "Antsirabe",
+            "activityAddress": "Marché Analakely, pavillon 3"}
 FORM = {"companyName": "Épicerie Soa", "firstName": "Soa", "lastName": "Rabe",
-        "email": "Soa@Example.com", "phone": "+261 34 00 000 01"}
+        "email": "Soa@Example.com", "phone": "+261 34 00 000 01", **FORMAL}
 
 
 @pytest.fixture(autouse=True)
@@ -175,3 +180,59 @@ def test_two_signed_up_companies_are_isolated(db, api, mailoutbox):
                     format="json")
     assert stolen.status_code == 409
     assert AuthUser.objects.filter(username="hery@example.com").exists()
+
+
+# --- Statut légal (RG-X16) ------------------------------------------------------
+
+def test_formal_company_stores_nif_stat_and_registration(db, api, mailoutbox):
+    assert api.post(URL, FORM, format="json").status_code == 201
+    company = Company.objects.get(name="Épicerie Soa")
+    assert (company.nif, company.stat) == ("4001234567", "47111112020001234")  # chiffres seuls
+    assert company.address == "Lot II A 12 Analakely"
+    reg = FormalRegistration.objects.get(company=company)
+    assert (reg.legal_form, reg.rcs_number) == ("SARL", "2020 B 00123")
+    assert not InformalIdentity.objects.filter(company=company).exists()
+    assert Storage.objects.get(company=company).address == "Lot II A 12 Analakely"
+
+
+def test_informal_activity_stores_owner_identity(db, api, mailoutbox):
+    base = {k: v for k, v in FORM.items() if k not in FORMAL}
+    assert api.post(URL, {**base, **INFORMAL}, format="json").status_code == 201
+    company = Company.objects.get(name="Épicerie Soa")
+    assert (company.nif, company.stat) == ("", "")
+    assert company.address == "Marché Analakely, pavillon 3"
+    ident = InformalIdentity.objects.get(company=company)
+    assert ident.cin_number == "101211123456"
+    assert str(ident.cin_issue_date) == "2015-03-10" and str(ident.birth_date) == "1990-05-02"
+    assert ident.birth_place == "Antsirabe"
+    assert not FormalRegistration.objects.filter(company=company).exists()
+
+
+@pytest.mark.parametrize("override,field", [
+    ({"legalStatus": ""}, "legalStatus"),
+    ({"nif": "123"}, "nif"),
+    ({"stat": "12345"}, "stat"),
+    ({"address": ""}, "address"),
+    ({"legalForm": "XYZ"}, "legalForm"),
+])
+def test_invalid_formal_is_400(db, api, override, field):
+    resp = api.post(URL, {**FORM, **override}, format="json")
+    assert resp.status_code == 400 and resp.data["details"]["field"] == field
+    assert resp.data["rule"] == "RG-X16"
+    assert not Company.objects.exists()
+
+
+@pytest.mark.parametrize("override,field", [
+    ({"cinNumber": "12345"}, "cinNumber"),
+    ({"cinIssueDate": "10/03/2015"}, "cinIssueDate"),
+    ({"cinIssueDate": "2999-01-01"}, "cinIssueDate"),
+    ({"birthDate": "2016-01-01"}, "birthDate"),       # après la délivrance
+    ({"birthDate": "2015-01-01", "cinIssueDate": "2015-06-01"}, "birthDate"),  # mineur
+    ({"birthPlace": ""}, "birthPlace"),
+    ({"activityAddress": ""}, "activityAddress"),
+])
+def test_invalid_informal_is_400(db, api, override, field):
+    base = {k: v for k, v in FORM.items() if k not in FORMAL}
+    resp = api.post(URL, {**base, **INFORMAL, **override}, format="json")
+    assert resp.status_code == 400 and resp.data["details"]["field"] == field
+    assert not Company.objects.exists()
