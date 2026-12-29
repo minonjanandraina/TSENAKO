@@ -1,0 +1,29 @@
+# HTTPS public (VPS) : Caddy devant le conteneur « web », certificat Let's Encrypt obtenu et
+# renouvelé automatiquement.   Internet → caddy (80/443) → web (nginx) → server (Django)
+#
+# Activation, dans le .env racine :
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.https.yml   (docker compose l'inclut seul)
+#   DOMAIN=antsenakely.com
+#   WEB_PORT=127.0.0.1:8080        # « web » n'est plus exposé à Internet, seulement à Caddy
+# Prérequis : DNS A de DOMAIN et www.DOMAIN vers l'IP du VPS (sans AAAA vers une autre machine),
+# ports 80 et 443 ouverts (pare-feu du VPS et de l'hébergeur).
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN manquant dans .env (ex. antsenakely.com)}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # certificats : à conserver (limites de Let's Encrypt)
+      - caddy-config:/config
+
+volumes:
+  caddy-data:
+  caddy-config:
